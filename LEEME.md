@@ -1,0 +1,68 @@
+# Plataforma escolar (alumnos · profesores · administración)
+
+App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagnóstico de inglés.
+
+## Qué hace cada área
+
+**Alumnos**
+- Una tarjeta por curso con barra de progreso (unidades completadas / unidades del curso) y la unidad en la que van.
+- Tareas con estado (pendiente, vencida, entregada, calificada) y botón para subir PDF o audio (máx. 25 MB).
+  Los audios grabados en Bookaroo se exportan y se suben aquí. Pueden reemplazar el archivo mientras no esté calificado.
+- Calificaciones de tareas y exámenes con comentarios del profesor y promedio sobre 10.
+- Sus pagos pendientes.
+
+**Profesores**
+- Sus grupos con avance y entregas por calificar.
+- Por grupo: marcar unidades terminadas, asignar tareas (audio, PDF o ambos, fecha y puntos), crear exámenes.
+- Calificar entregas: escuchar el audio o abrir el PDF ahí mismo, poner calificación y comentario.
+- Capturar las calificaciones de un examen para todo el grupo en una sola tabla.
+
+**Administración**
+- Prospectos: el embudo del diagnóstico (reemplaza a `panel.html`), por origen, y marcar inscritos.
+- Pagos: cargos individuales o una mensualidad para todo un grupo, registrar pagos, ver vencidos; totales del mes.
+- Usuarios: crear alumnos, profesores y administradores (genera contraseña temporal), cambiar rol, desactivar, reiniciar contraseña.
+- Cursos: cursos con sus unidades en orden.
+- Grupos: crear grupos, asignar profesor y alumnos.
+
+## Puesta en marcha
+
+1. **Base de datos.** En Supabase > SQL Editor corre, en este orden:
+   `schema.sql` (el del diagnóstico, si no lo corriste ya) y luego `supabase/schema_v2.sql`.
+   Se puede volver a correr sin romper nada.
+2. **Tu usuario admin.** Authentication > Users > Add user (con tu correo). Luego en SQL Editor:
+   ```sql
+   insert into public.perfiles (id, escuela, rol, nombre)
+   select id, 'SB', 'admin', 'Administración' from auth.users where email = 'tu@correo.mx'
+   on conflict (id) do update set rol = 'admin';
+   ```
+3. **Función para crear usuarios.** Con la CLI de Supabase (`brew install supabase/tap/supabase`):
+   ```bash
+   supabase login
+   supabase link --project-ref TU_PROJECT_REF
+   supabase functions deploy crear-usuario
+   ```
+4. **Configuración local.** Copia `.env.example` a `.env` y llena URL y clave anon.
+   ```bash
+   npm install
+   npm run dev      # para probar en tu compu
+   ```
+5. **Publicar en GitHub Pages.** Sube la carpeta a un repo, en Settings > Pages elige *GitHub Actions*
+   y agrega los secretos `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` y `VITE_ESCUELA_NOMBRE`.
+   Cada push a `main` publica solo (`.github/workflows/deploy.yml`).
+
+## Seguridad (reglas en la base, no solo en la app)
+
+- Un alumno solo ve sus grupos, sus entregas, sus calificaciones y sus pagos; no ve a otros alumnos.
+- Un alumno no puede ponerse calificación ni cambiar una entrega ya calificada.
+- Los archivos están en un bucket privado: solo los ven el alumno que los subió y el profesor del grupo.
+  Se abren con enlaces temporales de una hora.
+- Un profesor solo maneja sus grupos y no ve pagos.
+- Cada administrador solo ve su escuela.
+
+Probé estas reglas en una base local con alumnos, profesores y admins de dos escuelas.
+La app compila, pero falta probarla contra tu proyecto real de Supabase.
+
+## Privacidad
+
+Ahora sí se guardan datos personales de alumnos (nombre, correo, calificaciones, archivos, pagos).
+El aviso de privacidad del diagnóstico no cubre esto: la escuela necesita un aviso para alumnos inscritos.

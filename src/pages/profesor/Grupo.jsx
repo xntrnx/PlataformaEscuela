@@ -1,0 +1,140 @@
+import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { supabase, q } from "../../supabase";
+import { useLoad, Progress, Tabs, Cargando, Fallo, Vacio, Accion, Badge, fecha, pct } from "../../ui";
+
+const cargar = (id) => q(supabase.from("grupos")
+  .select(`id, nombre, curso:cursos(nombre, unidades(id, orden, titulo)), unidades_completadas(unidad_id, completada),
+           grupo_alumnos(alumno:perfiles(id, nombre)),
+           tareas(id, titulo, tipo, fecha_limite, puntos, creado, entregas(id, calificacion)),
+           examenes(id, titulo, fecha, puntos, calificaciones_examen(alumno_id))`)
+  .eq("id", id).single());
+
+export default function Grupo() {
+  const { id } = useParams();
+  const [tab, setTab] = useState("unidades");
+  const { data: g, error, loading, reload } = useLoad(() => cargar(id), [id]);
+  if (loading && !g) return <Cargando />;
+  if (error) return <Fallo msg={error} />;
+
+  const unidades = [...(g.curso?.unidades || [])].sort((a, b) => a.orden - b.orden);
+  const hechas = new Set(g.unidades_completadas.map((u) => u.unidad_id));
+  const alumnos = g.grupo_alumnos.map((x) => x.alumno).filter(Boolean).sort((a, b) => a.nombre.localeCompare(b.nombre));
+
+  return (
+    <>
+      <p className="migas"><Link to="/profesor">← Grupos</Link></p>
+      <h1>{g.nombre}</h1>
+      <p className="soft">{g.curso?.nombre} · {alumnos.length} alumnos</p>
+      <Progress value={pct(hechas.size, unidades.length)} label="Avance del grupo" />
+      <Tabs active={tab} onChange={setTab} tabs={[["unidades", "Unidades"], ["tareas", "Tareas"], ["examenes", "Exámenes"], ["alumnos", "Alumnos"]]} />
+
+      {tab === "unidades" && <Unidades grupoId={g.id} unidades={unidades} hechas={hechas} onCambio={reload} />}
+      {tab === "tareas" && <Tareas g={g} total={alumnos.length} onCambio={reload} />}
+      {tab === "examenes" && <Examenes g={g} total={alumnos.length} onCambio={reload} />}
+      {tab === "alumnos" && (
+        <section className="card">{!alumnos.length ? <Vacio>Sin alumnos. La administración los agrega al grupo.</Vacio> :
+          <ul className="simple">{alumnos.map((a) => <li key={a.id}>{a.nombre}</li>)}</ul>}</section>
+      )}
+    </>
+  );
+}
+
+function Unidades({ grupoId, unidades, hechas, onCambio }) {
+  if (!unidades.length) return <section className="card"><Vacio>El curso no tiene unidades. La administración las agrega en Cursos.</Vacio></section>;
+  const marcar = async (u) => {
+    if (hechas.has(u.id)) await q(supabase.from("unidades_completadas").delete().eq("grupo_id", grupoId).eq("unidad_id", u.id));
+    else await q(supabase.from("unidades_completadas").insert({ grupo_id: grupoId, unidad_id: u.id }));
+    onCambio();
+  };
+  return (
+    <section className="card">
+      <p className="soft sm">Marca cada unidad cuando el grupo la termine. Los alumnos ven su barra de progreso con esto.</p>
+      <ul className="checks">{unidades.map((u, i) => (
+        <li key={u.id}>
+          <label><input type="checkbox" checked={hechas.has(u.id)} onChange={() => marcar(u).catch((e) => alert(e.message))} />
+            <span>{i + 1}. {u.titulo}</span></label>
+        </li>
+      ))}</ul>
+    </section>
+  );
+}
+
+function Tareas({ g, total, onCambio }) {
+  const [f, setF] = useState({ titulo: "", instrucciones: "", tipo: "audio", fecha_limite: "", puntos: 10 });
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const crear = async () => {
+    if (!f.titulo.trim()) throw new Error("Ponle un título a la tarea");
+    await q(supabase.from("tareas").insert({
+      grupo_id: g.id, titulo: f.titulo.trim(), instrucciones: f.instrucciones.trim() || null, tipo: f.tipo,
+      fecha_limite: f.fecha_limite ? new Date(f.fecha_limite + "T23:59:00").toISOString() : null, puntos: +f.puntos || 10,
+    }));
+    setF({ titulo: "", instrucciones: "", tipo: f.tipo, fecha_limite: "", puntos: f.puntos });
+    onCambio();
+  };
+  const tareas = [...g.tareas].sort((a, b) => (b.creado || "").localeCompare(a.creado || ""));
+  return (
+    <>
+      <section className="card">
+        <h2>Asignar tarea</h2>
+        <div className="form-grid">
+          <label className="span2">Título<input value={f.titulo} onChange={set("titulo")} placeholder="Ej. Graba tu presentación personal" /></label>
+          <label className="span2">Instrucciones<textarea rows={3} value={f.instrucciones} onChange={set("instrucciones")} /></label>
+          <label>Qué entregan<select value={f.tipo} onChange={set("tipo")}><option value="audio">Audio (Bookaroo u otro)</option><option value="pdf">PDF</option><option value="cualquiera">PDF o audio</option></select></label>
+          <label>Fecha límite<input type="date" value={f.fecha_limite} onChange={set("fecha_limite")} /></label>
+          <label>Puntos<input type="number" min={1} max={1000} value={f.puntos} onChange={set("puntos")} /></label>
+        </div>
+        <Accion onClick={crear}>Asignar al grupo</Accion>
+      </section>
+      <section className="card">
+        <h2>Tareas del grupo</h2>
+        {!tareas.length ? <Vacio>Aún no hay tareas.</Vacio> : (
+          <table className="stack"><thead><tr><th>Tarea</th><th>Entrega</th><th className="n">Entregaron</th><th>Por calificar</th><th></th></tr></thead>
+            <tbody>{tareas.map((t) => {
+              const pend = t.entregas.filter((e) => e.calificacion == null).length;
+              return (
+                <tr key={t.id}><td><b>{t.titulo}</b></td><td>{fecha(t.fecha_limite)}</td><td className="n">{t.entregas.length} / {total}</td>
+                  <td>{pend ? <Badge tono="ambar">{pend}</Badge> : <Badge tono="verde">0</Badge>}</td>
+                  <td><Link className="btn sm" to={`/profesor/tarea/${t.id}`}>Calificar</Link></td></tr>
+              );
+            })}</tbody></table>
+        )}
+      </section>
+    </>
+  );
+}
+
+function Examenes({ g, total, onCambio }) {
+  const [f, setF] = useState({ titulo: "", fecha: "", puntos: 100 });
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const crear = async () => {
+    if (!f.titulo.trim()) throw new Error("Ponle un título al examen");
+    await q(supabase.from("examenes").insert({ grupo_id: g.id, titulo: f.titulo.trim(), fecha: f.fecha || null, puntos: +f.puntos || 100 }));
+    setF({ titulo: "", fecha: "", puntos: f.puntos });
+    onCambio();
+  };
+  const ex = [...g.examenes].sort((a, b) => (b.fecha || "").localeCompare(a.fecha || ""));
+  return (
+    <>
+      <section className="card">
+        <h2>Nuevo examen</h2>
+        <div className="form-grid">
+          <label className="span2">Título<input value={f.titulo} onChange={set("titulo")} placeholder="Ej. Examen parcial unidades 1–3" /></label>
+          <label>Fecha<input type="date" value={f.fecha} onChange={set("fecha")} /></label>
+          <label>Puntos<input type="number" min={1} max={1000} value={f.puntos} onChange={set("puntos")} /></label>
+        </div>
+        <Accion onClick={crear}>Crear examen</Accion>
+      </section>
+      <section className="card">
+        <h2>Exámenes del grupo</h2>
+        {!ex.length ? <Vacio>Aún no hay exámenes.</Vacio> : (
+          <table className="stack"><thead><tr><th>Examen</th><th>Fecha</th><th className="n">Calificados</th><th></th></tr></thead>
+            <tbody>{ex.map((e) => (
+              <tr key={e.id}><td><b>{e.titulo}</b></td><td>{fecha(e.fecha)}</td><td className="n">{e.calificaciones_examen.length} / {total}</td>
+                <td><Link className="btn sm" to={`/profesor/examen/${e.id}`}>Calificar</Link></td></tr>
+            ))}</tbody></table>
+        )}
+      </section>
+    </>
+  );
+}
