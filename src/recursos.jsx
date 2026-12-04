@@ -58,6 +58,25 @@ export function ListaRecursos({ recursos, tareas = [], onBorrar, vacio = "Aún n
   });
 }
 
+// Sube un PDF al almacenamiento y lo registra como material del grupo (opcionalmente ligado a una tarea)
+export async function publicarPdf({ grupoId, archivo, titulo, categoria = "libro", descripcion = "", tareaId = null }) {
+  if (!archivo) throw new Error("Elige un archivo PDF");
+  const esPdf = archivo.type === "application/pdf" || /\.pdf$/i.test(archivo.name);
+  if (!esPdf) throw new Error("Solo se aceptan archivos PDF");
+  if (archivo.size > 50 * MB) throw new Error("El archivo pesa más de 50 MB");
+  const limpioTitulo = ((titulo || "").trim() || archivo.name.replace(/\.pdf$/i, "")).slice(0, 120);
+  const limpio = archivo.name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.-]+/g, "_").slice(-80);
+  const ruta = `${grupoId}/${Date.now()}-${limpio}`;
+  const { error } = await supabase.storage.from("recursos").upload(ruta, archivo, { contentType: "application/pdf", upsert: false });
+  if (error) throw new Error(error.message);
+  try {
+    await q(supabase.from("recursos").insert({
+      grupo_id: grupoId, titulo: limpioTitulo, categoria, descripcion: (descripcion || "").trim() || null,
+      tarea_id: tareaId || null, archivo: ruta, nombre_archivo: archivo.name.slice(0, 200), tamano: archivo.size,
+    }));
+  } catch (e) { await supabase.storage.from("recursos").remove([ruta]); throw e; }
+}
+
 // Formulario del profesor para subir un PDF al grupo
 export function SubirRecurso({ grupoId, tareas = [], onDone }) {
   const ref = useRef(null);
@@ -67,21 +86,7 @@ export function SubirRecurso({ grupoId, tareas = [], onDone }) {
 
   const subir = async () => {
     setMsg("");
-    if (!archivo) throw new Error("Elige un archivo PDF");
-    const esPdf = archivo.type === "application/pdf" || /\.pdf$/i.test(archivo.name);
-    if (!esPdf) throw new Error("Solo se aceptan archivos PDF");
-    if (archivo.size > 50 * MB) throw new Error("El archivo pesa más de 50 MB");
-    const titulo = (f.titulo.trim() || archivo.name.replace(/\.pdf$/i, "")).slice(0, 120);
-    const limpio = archivo.name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.-]+/g, "_").slice(-80);
-    const ruta = `${grupoId}/${Date.now()}-${limpio}`;
-    const { error } = await supabase.storage.from("recursos").upload(ruta, archivo, { contentType: "application/pdf", upsert: false });
-    if (error) throw new Error(error.message);
-    try {
-      await q(supabase.from("recursos").insert({
-        grupo_id: grupoId, titulo, categoria: f.categoria, descripcion: f.descripcion.trim() || null,
-        tarea_id: f.tarea_id || null, archivo: ruta, nombre_archivo: archivo.name.slice(0, 200), tamano: archivo.size,
-      }));
-    } catch (e) { await supabase.storage.from("recursos").remove([ruta]); throw e; }
+    await publicarPdf({ grupoId, archivo, titulo: f.titulo, categoria: f.categoria, descripcion: f.descripcion, tareaId: f.tarea_id });
     setF({ titulo: "", categoria: f.categoria, descripcion: "", tarea_id: "" });
     setArchivo(null); if (ref.current) ref.current.value = "";
     setMsg("Material publicado. Los alumnos del grupo ya lo pueden descargar.");

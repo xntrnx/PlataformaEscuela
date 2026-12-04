@@ -1,15 +1,19 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase, q } from "../../supabase";
-import { useLoad, Progress, Tabs, Cargando, Fallo, Vacio, Accion, Badge, fecha, pct, uno } from "../../ui";
+import { useLoad, Progress, Tabs, Cargando, Fallo, Vacio, Accion, Badge, fecha, fechaHora, pct, uno } from "../../ui";
 import { ListaRecursos, SubirRecurso } from "../../recursos";
 import { DiagnosticoResumen } from "../../diagnostico";
+import { ClasesEnLinea } from "../../clases";
+import { Tareas } from "./Tareas";
+import { unir } from "../../tiempo";
 
 const cargar = (id) => q(supabase.from("grupos")
-  .select(`id, nombre, tipo, curso:cursos(nombre, unidades(id, orden, titulo)), planes_particulares(id, clases_contratadas, clases_impartidas, diagnostico, estrategia), unidades_completadas(unidad_id, completada),
+  .select(`id, nombre, tipo, clases_por_semana, curso:cursos(nombre, unidades(id, orden, titulo)), planes_particulares(id, clases_contratadas, clases_impartidas, diagnostico, estrategia), unidades_completadas(unidad_id, completada),
            grupo_alumnos(alumno:perfiles(id, nombre)),
-           tareas(id, titulo, tipo, fecha_limite, puntos, creado, entregas(id, calificacion)),
-           examenes(id, titulo, fecha, puntos, calificaciones_examen(alumno_id)),
+           clases_online(id, inicia, duracion_min, tema, enlace, notas, estado),
+           tareas(id, titulo, instrucciones, tipo, abre, fecha_limite, permitir_tarde, puntos, creado, entregas(id, alumno_id, archivo, nombre_archivo, enviado, calificacion, comentario, calificado)),
+           examenes(id, titulo, fecha, puntos, automatico, publicado, cierra, calificaciones_examen(alumno_id), examen_preguntas(id)),
            recursos(id, categoria, titulo, descripcion, archivo, nombre_archivo, tamano, creado, tarea_id)`)
   .eq("id", id).single());
 
@@ -26,6 +30,7 @@ export default function Grupo() {
   const particular = g.tipo === "particular";
   const plan = uno(g.planes_particulares) || null;
   const pestana = tab || (particular ? "plan" : "unidades");
+  const porCalificar = g.tareas.reduce((s, t) => s + t.entregas.filter((e) => e.calificacion == null).length, 0);
 
   return (
     <>
@@ -34,14 +39,19 @@ export default function Grupo() {
       <p className="soft">{g.curso?.nombre} · {alumnos.length} alumnos</p>
       {!particular && <Progress value={pct(hechas.size, unidades.length)} label="Avance del grupo" />}
       {particular && plan && <Progress value={pct(plan.clases_impartidas, plan.clases_contratadas)} label="Clases impartidas" />}
-      <Tabs active={pestana} onChange={setTab} tabs={particular
-        ? [["plan", "Plan 1 a 1"], ["materiales", "Materiales"], ["tareas", "Tareas"], ["examenes", "Exámenes"]]
-        : [["unidades", "Unidades"], ["materiales", "Materiales"], ["tareas", "Tareas"], ["examenes", "Exámenes"], ["alumnos", "Alumnos"]]} />
+      <Tabs active={pestana} onChange={setTab} tabs={[
+        ...(particular ? [["plan", "Plan 1 a 1"]] : [["unidades", "Unidades"]]),
+        ["clases", "Clases en línea"],
+        ["materiales", "Materiales"],
+        ["tareas", porCalificar ? `Tareas (${porCalificar} por calificar)` : "Tareas"],
+        ["examenes", "Exámenes"],
+        ...(particular ? [] : [["alumnos", "Alumnos"]]),
+      ]} />
       {pestana === "plan" && plan && <Plan plan={plan} onCambio={reload} />}
-
       {pestana === "unidades" && <Unidades grupoId={g.id} unidades={unidades} hechas={hechas} onCambio={reload} />}
+      {pestana === "clases" && <ClasesEnLinea g={g} onCambio={reload} />}
       {pestana === "materiales" && <Materiales g={g} onCambio={reload} />}
-      {pestana === "tareas" && <Tareas g={g} total={alumnos.length} onCambio={reload} />}
+      {pestana === "tareas" && <Tareas g={g} alumnos={alumnos} onCambio={reload} />}
       {pestana === "examenes" && <Examenes g={g} total={alumnos.length} onCambio={reload} />}
       {pestana === "alumnos" && (
         <section className="card">{!alumnos.length ? <Vacio>Sin alumnos. La administración los agrega al grupo.</Vacio> :
@@ -71,58 +81,20 @@ function Unidades({ grupoId, unidades, hechas, onCambio }) {
   );
 }
 
-function Tareas({ g, total, onCambio }) {
-  const [f, setF] = useState({ titulo: "", instrucciones: "", tipo: "audio", fecha_limite: "", puntos: 10 });
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const crear = async () => {
-    if (!f.titulo.trim()) throw new Error("Ponle un título a la tarea");
-    await q(supabase.from("tareas").insert({
-      grupo_id: g.id, titulo: f.titulo.trim(), instrucciones: f.instrucciones.trim() || null, tipo: f.tipo,
-      fecha_limite: f.fecha_limite ? new Date(f.fecha_limite + "T23:59:00").toISOString() : null, puntos: +f.puntos || 10,
-    }));
-    setF({ titulo: "", instrucciones: "", tipo: f.tipo, fecha_limite: "", puntos: f.puntos });
-    onCambio();
-  };
-  const tareas = [...g.tareas].sort((a, b) => (b.creado || "").localeCompare(a.creado || ""));
-  return (
-    <>
-      <section className="card">
-        <h2>Asignar tarea</h2>
-        <div className="form-grid">
-          <label className="span2">Título<input value={f.titulo} onChange={set("titulo")} placeholder="Ej. Graba tu presentación personal" /></label>
-          <label className="span2">Instrucciones<textarea rows={3} value={f.instrucciones} onChange={set("instrucciones")} /></label>
-          <label>Qué entregan<select value={f.tipo} onChange={set("tipo")}><option value="audio">Audio (Bookaroo u otro)</option><option value="pdf">PDF</option><option value="cualquiera">PDF o audio</option></select></label>
-          <label>Fecha límite<input type="date" value={f.fecha_limite} onChange={set("fecha_limite")} /></label>
-          <label>Puntos<input type="number" min={1} max={1000} value={f.puntos} onChange={set("puntos")} /></label>
-        </div>
-        <Accion onClick={crear}>Asignar al grupo</Accion>
-      </section>
-      <section className="card">
-        <h2>Tareas del grupo</h2>
-        {!tareas.length ? <Vacio>Aún no hay tareas.</Vacio> : (
-          <table className="stack"><thead><tr><th>Tarea</th><th>Entrega</th><th className="n">Entregaron</th><th>Por calificar</th><th></th></tr></thead>
-            <tbody>{tareas.map((t) => {
-              const pend = t.entregas.filter((e) => e.calificacion == null).length;
-              return (
-                <tr key={t.id}><td><b>{t.titulo}</b></td><td>{fecha(t.fecha_limite)}</td><td className="n">{t.entregas.length} / {total}</td>
-                  <td>{pend ? <Badge tono="ambar">{pend}</Badge> : <Badge tono="verde">0</Badge>}</td>
-                  <td><Link className="btn sm" to={`/profesor/tarea/${t.id}`}>Calificar</Link></td></tr>
-              );
-            })}</tbody></table>
-        )}
-      </section>
-    </>
-  );
-}
-
 function Examenes({ g, total, onCambio }) {
-  const [f, setF] = useState({ titulo: "", fecha: "", puntos: 100 });
+  const navigate = useNavigate();
+  const [f, setF] = useState({ titulo: "", fecha: "", puntos: 100, modo: "automatico", cierraF: "", cierraH: "23:59" });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const crear = async () => {
     if (!f.titulo.trim()) throw new Error("Ponle un título al examen");
-    await q(supabase.from("examenes").insert({ grupo_id: g.id, titulo: f.titulo.trim(), fecha: f.fecha || null, puntos: +f.puntos || 100 }));
-    setF({ titulo: "", fecha: "", puntos: f.puntos });
-    onCambio();
+    const automatico = f.modo === "automatico";
+    const cierra = automatico && f.cierraF ? unir(f.cierraF, f.cierraH || "23:59") : null;
+    const [ex] = await q(supabase.from("examenes").insert({
+      grupo_id: g.id, titulo: f.titulo.trim(), fecha: f.fecha || null, puntos: +f.puntos || 100, automatico, cierra,
+    }).select("id"));
+    setF({ ...f, titulo: "", fecha: "", cierraF: "" });
+    if (automatico) navigate(`/profesor/examen/${ex.id}`); // directo a capturar las preguntas
+    else onCambio();
   };
   const ex = [...g.examenes].sort((a, b) => (b.fecha || "").localeCompare(a.fecha || ""));
   return (
@@ -131,18 +103,33 @@ function Examenes({ g, total, onCambio }) {
         <h2>Nuevo examen</h2>
         <div className="form-grid">
           <label className="span2">Título<input value={f.titulo} onChange={set("titulo")} placeholder="Ej. Examen parcial unidades 1–3" /></label>
+          <label className="span2">Cómo se califica
+            <select value={f.modo} onChange={set("modo")}>
+              <option value="automatico">Automático: preguntas de opción múltiple (el sistema califica solo)</option>
+              <option value="manual">Manual: yo capturo el puntaje de cada alumno</option>
+            </select></label>
           <label>Fecha<input type="date" value={f.fecha} onChange={set("fecha")} /></label>
           <label>Puntos<input type="number" min={1} max={1000} value={f.puntos} onChange={set("puntos")} /></label>
+          {f.modo === "automatico" && <>
+            <label>Se puede presentar hasta (opcional)<input type="date" value={f.cierraF} onChange={set("cierraF")} /></label>
+            <label>Hora de cierre<input type="time" value={f.cierraH} onChange={set("cierraH")} disabled={!f.cierraF} /></label>
+          </>}
         </div>
-        <Accion onClick={crear}>Crear examen</Accion>
+        <Accion onClick={crear}>{f.modo === "automatico" ? "Crear y agregar preguntas" : "Crear examen"}</Accion>
       </section>
       <section className="card">
         <h2>Exámenes del grupo</h2>
         {!ex.length ? <Vacio>Aún no hay exámenes.</Vacio> : (
-          <table className="stack"><thead><tr><th>Examen</th><th>Fecha</th><th className="n">Calificados</th><th></th></tr></thead>
+          <table className="stack"><thead><tr><th>Examen</th><th>Tipo</th><th>Fecha</th><th className="n">Calificados</th><th></th></tr></thead>
             <tbody>{ex.map((e) => (
-              <tr key={e.id}><td><b>{e.titulo}</b></td><td>{fecha(e.fecha)}</td><td className="n">{e.calificaciones_examen.length} / {total}</td>
-                <td><Link className="btn sm" to={`/profesor/examen/${e.id}`}>Calificar</Link></td></tr>
+              <tr key={e.id}>
+                <td data-l="Examen"><b>{e.titulo}</b>{e.automatico && e.cierra && <p className="soft sm" style={{ margin: 0 }}>Cierra {fechaHora(e.cierra)}</p>}</td>
+                <td data-l="Tipo">{e.automatico
+                  ? <><Badge tono="azul">Automático</Badge> {e.publicado ? <Badge tono="verde">Publicado</Badge> : <Badge tono="gris">Borrador</Badge>} <span className="soft sm">{e.examen_preguntas.length} preguntas</span></>
+                  : <Badge tono="gris">Manual</Badge>}</td>
+                <td data-l="Fecha">{fecha(e.fecha)}</td>
+                <td data-l="Calificados" className="n">{e.calificaciones_examen.length} / {total}</td>
+                <td><Link className="btn sm" to={`/profesor/examen/${e.id}`}>{e.automatico ? "Abrir" : "Calificar"}</Link></td></tr>
             ))}</tbody></table>
         )}
       </section>

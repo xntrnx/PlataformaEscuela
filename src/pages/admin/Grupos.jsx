@@ -6,7 +6,7 @@ import { useLoad, Cargando, Fallo, Vacio, Accion, Badge, fecha } from "../../ui"
 
 async function cargar(escuela) {
   const [grupos, cursos, gente] = await Promise.all([
-    q(supabase.from("grupos").select("id, nombre, curso_id, profesor_id, inicio, activo, precio, cupo, inscripcion_abierta, tipo, horario, modalidad, grupo_alumnos(alumno_id)").eq("escuela", escuela).order("activo", { ascending: false }).order("nombre")),
+    q(supabase.from("grupos").select("id, nombre, curso_id, profesor_id, inicio, activo, precio, cupo, inscripcion_abierta, tipo, horario, modalidad, clases_por_semana, grupo_alumnos(alumno_id)").eq("escuela", escuela).order("activo", { ascending: false }).order("nombre")),
     q(supabase.from("cursos").select("id, nombre").eq("escuela", escuela).order("nombre")),
     q(supabase.from("perfiles").select("id, nombre, rol, activo").eq("escuela", escuela).order("nombre")),
   ]);
@@ -90,6 +90,10 @@ function EditarGrupo({ g, datos, onCambio }) {
           <option value="1">Activo</option><option value="0">Inactivo</option></select></label>
       </div>
       {g.tipo === "grupal" && <>
+      <h3>Clases en línea</h3>
+      <div className="form-grid">
+        <label>Clases en línea por semana (meta del profesor)<input type="number" min={1} max={7} defaultValue={g.clases_por_semana ?? 3} onBlur={(e) => { const v = Math.round(+e.target.value); if (v >= 1 && v <= 7 && v !== g.clases_por_semana) upd({ clases_por_semana: v }).catch((x) => alert(x.message)); }} /></label>
+      </div>
       <h3>Horario e inscripción en línea</h3>
       <div className="form-grid">
         <label>Horario<input defaultValue={g.horario ?? ""} placeholder="Ej. Sábados 10:00–12:00" onBlur={(e) => { const v = e.target.value.trim() || null; if (v !== g.horario) upd({ horario: v }).catch((x) => alert(x.message)); }} /></label>

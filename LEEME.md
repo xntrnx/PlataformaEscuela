@@ -25,29 +25,45 @@ App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagn�
 **Alumnos**
 - Materiales: descargar los PDF que publica su profesor, ordenados por curso y tipo.
 - Una tarjeta por curso con barra de progreso (unidades completadas / unidades del curso) y la unidad en la que van.
-- Tareas con estado (pendiente, vencida, entregada, calificada) y botón para subir PDF o audio (máx. 25 MB).
+- **Anuncios**: sus próximas clases en línea con día, hora y cuenta regresiva (el botón *Conectarme a la clase* se
+  destaca desde 15 minutos antes) y las fechas límite de tareas y exámenes.
+- Tareas con estado (pendiente, vencida, entregada, calificada, con retraso), su plazo a la vista y botón para subir PDF o audio (máx. 25 MB).
   Los audios grabados en Bookaroo se exportan y se suben aquí. Pueden reemplazar el archivo mientras no esté calificado.
+  Si el profesor cerró la entrega, ya no pueden subir nada.
+- **Avance de lo entregado** por curso: barra de entregas hechas, calificadas, por entregar y vencidas.
+- **Exámenes en línea** de opción múltiple: se presentan una sola vez y la calificación aparece al instante.
 - Calificaciones de tareas y exámenes con comentarios del profesor y promedio sobre 10.
 - Sus pagos pendientes.
 
 **Profesores**
 - Materiales: subir libros, hojas de trabajo y otros PDF a cada grupo (máx. 50 MB), opcionalmente ligados a una tarea.
 - Sus grupos con avance y entregas por calificar.
-- Por grupo: marcar unidades terminadas, asignar tareas (audio, PDF o ambos, fecha y puntos), crear exámenes.
-- Calificar entregas: escuchar el audio o abrir el PDF ahí mismo, poner calificación y comentario.
-- Capturar las calificaciones de un examen para todo el grupo en una sola tabla.
+- Por grupo: marcar unidades terminadas, agendar clases en línea, asignar tareas y crear exámenes.
+- **Clases en línea** (meta: 3 por semana por curso): agenda una "semana tipo" (por ejemplo lun-mié-vie a las 6 pm durante
+  4 semanas) o una clase suelta, con su enlace https. Ve cuántas lleva por semana ("2 de 3 agendadas · faltan 1"),
+  y puede editar, cancelar, reactivar o quitar cada clase. Los alumnos las ven al instante.
+- **Tareas**: al asignarlas fija el plazo (fecha y hora límite, desde cuándo abre, y si después del límite se aceptan
+  entregas con retraso o se cierra la entrega) y puede adjuntar el PDF. Todo se hace en la pestaña *Tareas*.
+- **Calificar a mano** las tareas entregables en esa misma pestaña: escuchar el audio o abrir el PDF, poner calificación
+  y comentario, filtrar "solo por calificar" y ver quién no ha entregado. El profesor puede calificar aunque el plazo haya cerrado.
+- **Exámenes automáticos**: captura preguntas de opción múltiple (2 a 6 opciones, una correcta, con peso), reordénalas,
+  pega varias de golpe con un formato sencillo, publica el examen y el sistema califica solo al entregar el alumno.
+  Ve resultados, % de acierto por pregunta y concede un nuevo intento si hace falta. También hay exámenes manuales (tabla de calificaciones).
 
 **Administración**
 - Prospectos: el embudo del diagnóstico (reemplaza a `panel.html`), por origen, y marcar inscritos.
 - Pagos: cargos individuales o una mensualidad para todo un grupo, registrar pagos, ver vencidos; totales del mes.
 - Usuarios: crear alumnos, profesores y administradores (genera contraseña temporal), cambiar rol, desactivar, reiniciar contraseña.
+- **Cupos y espera**: cuántos alumnos hay inscritos y cuántos en espera, por curso y por grupo, con los nombres
+  (inscritos, por confirmar su pago y lista de espera), lugares libres y cuántas clases en línea lleva cada grupo esta semana.
+  Incluye una **lista de espera** para anotar a quien quiere entrar a un curso lleno, cambiar su estado y avisarle por WhatsApp.
 - Cursos: cursos con sus unidades en orden.
 - Grupos: crear grupos, asignar profesor y alumnos.
 
 ## Puesta en marcha
 
 1. **Base de datos.** En Supabase > SQL Editor corre, en este orden:
-   `supabase/schema.sql`, `schema_v2.sql`, `schema_v3_aviso.sql`, `schema_v4_test.sql` `schema_v5_seguridad.sql`, `schema_v6_recursos.sql`, `schema_v7_inscripciones.sql` y `schema_v8_contratacion.sql`.
+   `supabase/schema.sql`, `schema_v2.sql`, `schema_v3_aviso.sql`, `schema_v4_test.sql` `schema_v5_seguridad.sql`, `schema_v6_recursos.sql`, `schema_v7_inscripciones.sql`, `schema_v8_contratacion.sql` y `schema_v9_docencia.sql`.
    Se puede volver a correr sin romper nada.
 2. **Tu usuario admin.** Authentication > Users > Add user (con tu correo). Luego en SQL Editor:
    ```sql
@@ -141,3 +157,35 @@ Mientras no haya clave de Stripe, la página de inscripción muestra los grupos 
   el alumno ve su estrategia y sus clases restantes.
 - Si no hay SMTP propio, la cuenta se crea sin correo y desde Inscripciones se genera una contraseña temporal que se
   manda por WhatsApp.
+
+## Docencia, exámenes y cupos (v9)
+
+Corre `supabase/schema_v9_docencia.sql` (después de v8; se puede volver a correr). **Sin esta migración las pantallas nuevas
+no cargan**, porque la app ya pide las tablas y columnas nuevas.
+
+- **Plazos de entrega.** `tareas.abre`, `tareas.fecha_limite` y `tareas.permitir_tarde`. Se hacen cumplir en la base
+  (disparador sobre `entregas` y política del bucket `entregas`), no solo en la pantalla: un alumno no puede subir fuera de plazo
+  aunque use otra herramienta. Profesores y administración no tienen esa restricción.
+- **Clases en línea.** Tabla `clases_online` (hora de inicio, duración, tema, enlace, estado programada/cancelada). El enlace solo se
+  acepta si empieza con `https://`. `grupos.clases_por_semana` (3 por defecto, editable en Administración > Grupos) es una **meta**
+  que se le recuerda al profesor, no un tope.
+- **Exámenes de opción múltiple.** `examen_preguntas`, `examen_opciones`, `examen_claves`, `examen_intentos` y `examen_respuestas`.
+  La respuesta correcta vive en `examen_claves`, que el alumno **no puede leer**; la calificación se calcula en el servidor
+  (`entregar_examen`) y se guarda en `calificaciones_examen`, así que promedios y boletas siguen funcionando. Cada alumno presenta una
+  vez; el profesor puede dar otro intento. Con el examen ya contestado, sus preguntas dejan de editarse.
+  Si en Ajustes se desactiva "mostrar respuestas correctas", el alumno solo ve su puntaje.
+- **Formato para pegar varias preguntas:** una pregunta por bloque, separados por una línea en blanco; la primera línea es el
+  enunciado y cada línea siguiente una opción. La correcta empieza con `*`:
+  ```
+  She ___ to school every day.
+  go
+  *goes
+  going
+
+  Capital of France?
+  *Paris
+  Rome
+  ```
+- **Cupos y espera.** Tabla `lista_espera` y vistas `ocupacion_cursos` y `ocupacion_grupos` (solo las ve la administración de su escuela).
+  *Inscrito* = alumno dentro de un grupo activo. *En espera* = quien ya contrató y espera confirmar su pago (transferencia, OXXO)
+  más quien está en la lista de espera.

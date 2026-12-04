@@ -10,6 +10,7 @@ import CrearContrasena from "./pages/CrearContrasena";
 import Login from "./pages/Login";
 import AlumnoHome from "./pages/alumno/AlumnoHome";
 import Materiales from "./pages/alumno/Materiales";
+import PresentarExamen from "./pages/alumno/PresentarExamen";
 import ProfesorHome from "./pages/profesor/ProfesorHome";
 import Grupo from "./pages/profesor/Grupo";
 import Entregas from "./pages/profesor/Entregas";
@@ -28,6 +29,7 @@ const I = {
   usuario: <><circle cx="12" cy="8" r="3.5" /><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6" /></>,
   curso: <path d="M3 8l9-4 9 4-9 4-9-4Zm4 2v5c2.8 2 7.2 2 10 0v-5" />,
   casa: <path d="M4 11l8-7 8 7v9H4v-9Zm6 9v-5h4v5" />,
+  cupo: <path d="M5 20V10M12 20V4M19 20v-7" />,
   candado: <><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></>,
 };
 const Icono = ({ n }) => <svg viewBox="0 0 24 24" aria-hidden="true">{I[n]}</svg>;
@@ -36,7 +38,7 @@ const MENU = {
   alumno: [["Mi aprendizaje", [["/alumno", "Mis cursos", "curso"], ["/alumno/materiales", "Materiales", "libro"]]]],
   profesor: [["Docencia", [["/profesor", "Mis grupos", "grupo"]]]],
   admin: [
-    ["Ventas", [["/admin/prospectos", "Prospectos", "embudo"], ["/admin/inscripciones", "Inscripciones", "usuario"], ["/admin/pagos", "Pagos", "pago"]]],
+    ["Ventas", [["/admin/prospectos", "Prospectos", "embudo"], ["/admin/inscripciones", "Inscripciones", "usuario"], ["/admin/cupos", "Cupos y espera", "cupo"], ["/admin/pagos", "Pagos", "pago"]]],
     ["Escuela", [["/admin/usuarios", "Usuarios", "usuario"], ["/admin/cursos", "Cursos", "curso"], ["/admin/grupos", "Grupos", "grupo"]]],
     ["Docencia", [["/profesor", "Vista de profesor", "libro"]]],
   ],
@@ -105,6 +107,7 @@ function Rutas() {
       <Route path="/entrar/:rol" element={<Login />} />
       <Route path="/alumno" element={<Privado roles={["alumno"]}><AlumnoHome /></Privado>} />
       <Route path="/alumno/materiales" element={<Privado roles={["alumno"]}><Materiales /></Privado>} />
+      <Route path="/alumno/examen/:id" element={<Privado roles={["alumno"]}><PresentarExamen /></Privado>} />
       <Route path="/profesor" element={<Privado roles={["profesor", "admin"]}><ProfesorHome /></Privado>} />
       <Route path="/profesor/grupo/:id" element={<Privado roles={["profesor", "admin"]}><Grupo /></Privado>} />
       <Route path="/profesor/tarea/:id" element={<Privado roles={["profesor", "admin"]}><Entregas /></Privado>} />

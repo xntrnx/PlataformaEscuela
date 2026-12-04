@@ -385,3 +385,62 @@ td.acciones{display:table-cell}td.acciones>*{margin:3px 6px 3px 0}
 .contrato-guardado{white-space:pre-wrap;font:13.5px/1.6 var(--sans);background:var(--papel);border:1px solid var(--linea);border-radius:4px;padding:14px 16px;max-height:420px;overflow:auto}
 .plan-clases{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .plan-clases b{font:500 28px var(--serif)}
+
+/* ---------- Docencia v9: clases en línea, plazos, exámenes, cupos ---------- */
+.seg{display:inline-flex;border:1px solid var(--linea);border-radius:var(--radio);overflow:hidden}
+.seg button{min-height:40px;padding:8px 16px;border:0;background:var(--superficie);color:var(--tinta-2);font:600 14px var(--sans);cursor:pointer}
+.seg button+button{border-left:1px solid var(--linea)}
+.seg button.on{background:var(--verde);color:var(--crema)}
+fieldset.dias,.opciones-edit,.pregunta-examen{border:0;padding:0;margin:0;min-width:0}
+fieldset.dias legend,.opciones-edit legend{font-weight:600;font-size:14px;padding:0;margin-bottom:8px}
+.chips-dias{display:flex;gap:6px;flex-wrap:wrap}
+.chip-dia{min-width:52px;min-height:44px;padding:8px 12px;border-radius:var(--radio);border:1.5px solid var(--linea);background:var(--superficie);color:var(--tinta);font:600 14px var(--sans);cursor:pointer}
+.chip-dia:hover{border-color:var(--tinta-3)}.chip-dia.si{background:var(--verde);border-color:var(--verde);color:var(--crema)}
+.vista-previa{background:var(--papel);border-left:3px solid var(--oro);padding:10px 14px;margin:0 0 14px}
+.semana{margin:0 0 20px}
+.semana-cab{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--linea)}
+.clase-fila,.anuncio{border:1px solid var(--linea);border-radius:var(--radio);padding:12px 16px;background:var(--superficie)}
+.clase-fila.cancelada,.anuncio.cancelada{opacity:.6}.clase-fila.cancelada b{text-decoration:line-through}
+.clase-fila.pasada{background:var(--papel)}
+.pasadas{margin-top:8px}.pasadas summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.anuncio.activa{border-color:var(--exito);background:#f1f7f3;box-shadow:inset 4px 0 0 var(--exito)}
+.anuncio.urgente{border-color:var(--rojo);box-shadow:inset 4px 0 0 var(--rojo)}
+.anuncios h3:first-of-type{margin-top:8px}
+.plazo-linea{margin:6px 0;font-size:14px;font-weight:600}
+.plazo-linea.rojo{color:var(--rojo-texto)}.plazo-linea.ambar{color:var(--oro-texto)}.plazo-linea.verde{color:var(--exito-texto)}.plazo-linea.gris{color:var(--tinta-2)}
+.avance-entregas h3{margin-top:18px}.avance-entregas .vencidas{color:var(--rojo-texto);font-weight:600}
+.check-inline{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:500}
+.panel-entregas .entrega-fila{border:1px solid var(--linea);border-radius:var(--radio);padding:14px 16px;margin:0 0 12px;background:var(--papel)}
+.panel-entregas .entrega-fila .form-grid{margin-top:14px}
+.tarea .editar{margin-top:14px}
+/* exámenes: constructor del profesor */
+.preguntas{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:pq}
+.pregunta-card{border:1px solid var(--linea);border-radius:var(--radio);padding:14px 16px;background:var(--superficie);counter-increment:pq}
+.pregunta-card>.tarea-top b::before{content:counter(pq) ". "}
+.opciones-lista{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.opciones-lista li{display:flex;align-items:center;gap:10px;padding:7px 10px;border:1px solid var(--linea);border-radius:var(--radio);background:var(--superficie)}
+.opciones-lista li i,.op-examen i,.opcion-edit i{font:600 12px var(--mono);font-style:normal;width:26px;height:26px;flex:none;display:grid;place-items:center;border:1.5px solid var(--tinta-3);border-radius:4px;background:var(--superficie)}
+.opciones-lista li.correcta{border-color:var(--exito);background:#f1f7f3}.opciones-lista li.correcta i{background:var(--exito);border-color:var(--exito);color:#fff}
+.opciones-lista li.elegida-mal{border-color:var(--rojo);background:#fbeeea}.opciones-lista li.elegida-mal i{background:var(--rojo);border-color:var(--rojo);color:#fff}
+.opciones-edit{display:grid;gap:8px}
+.opcion-edit{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.opcion-edit input[type=radio]{width:22px;height:22px;min-height:0;accent-color:var(--exito)}
+.opcion-edit.correcta input:not([type=radio]){border-color:var(--exito)}
+/* exámenes: lo que ve el alumno */
+.pregunta-examen{background:var(--superficie);border:1px solid var(--linea);border-radius:6px;padding:clamp(16px,2.6vw,22px);margin:0 0 16px;box-shadow:var(--sombra)}
+.pregunta-examen legend{font:500 19px/1.35 var(--serif);padding:0 6px;float:left;width:100%;margin-bottom:12px}
+.pregunta-examen legend+*{clear:both}
+.pregunta-examen .num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--verde);color:var(--crema);font:600 14px var(--sans);margin-right:8px}
+.opciones-examen{display:grid;gap:10px}
+.op-examen{display:flex;flex-direction:row;align-items:center;gap:12px;min-height:50px;padding:10px 14px;border:1.5px solid var(--linea);border-radius:var(--radio);background:var(--superficie);cursor:pointer;font-weight:500;font-size:16px}
+.op-examen:hover{border-color:var(--oro)}.op-examen.si{border-color:var(--oro);background:rgba(211,161,58,.14)}.op-examen.si i{background:var(--oro);border-color:var(--oro)}
+.op-examen input{position:absolute;opacity:0;width:1px;height:1px}
+.op-examen:focus-within{outline:3px solid var(--oro);outline-offset:2px}
+.barra-entrega{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;bottom:0;background:var(--papel);border-top:1px solid var(--linea);padding:12px 0;margin-top:8px}
+.aviso-examen{border-left:4px solid var(--oro)}
+.resultado-examen{text-align:center}.resultado-examen .nota{font:500 clamp(44px,9vw,72px)/1 var(--serif);margin:4px 0 8px}.resultado-examen .nota span{font-size:.4em;color:var(--tinta-2)}
+.revision{border-top:1px solid var(--linea);padding:14px 0}.revision:first-of-type{border-top:0}
+/* admin: cupos */
+.grupo-detalle{border-top:1px solid var(--linea);padding:14px 0}
+.tres-col{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.tres-col h3{margin:12px 0 6px;font-size:15px}
+@media(max-width:760px){.tres-col{grid-template-columns:minmax(0,1fr)}.opcion-edit{gap:6px}.opcion-edit .btn{padding-inline:11px}}
