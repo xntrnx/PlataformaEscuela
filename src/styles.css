@@ -313,3 +313,22 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .material{margin:6px 0 0}.material .link{font-weight:600}
 .cifra.tarjeta b{font-size:clamp(18px,2.2vw,22px)}
 .pilar p.eyebrow{font-size:11px;color:var(--oro-2)}
+/* Inscripción */
+.test fieldset{border:0;padding:0;margin:26px 0 0}
+.test legend{font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--oro-2);margin-bottom:12px}
+.grupos-elegir{display:grid;gap:10px}
+.grupo-op{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--verde-2);border:1.5px solid var(--linea-osc);border-radius:var(--radio);padding:14px 16px;cursor:pointer;color:var(--crema);font-weight:500}
+.grupo-op:hover{border-color:var(--crema-2)}.grupo-op.si{border-color:var(--oro);background:rgba(211,161,58,.12)}
+.grupo-op.lleno{opacity:.5;cursor:not-allowed}
+.grupo-op input{accent-color:var(--oro);width:20px;height:20px;min-height:0}
+.grupo-op-texto{display:grid;gap:2px}.grupo-op-texto b{font:500 18px var(--serif)}.grupo-op-texto small{color:var(--crema-2);font-size:14px}
+.grupo-op-precio{font:500 20px var(--serif);color:var(--oro-2);white-space:nowrap}
+.test .datos input{background:var(--verde-2);color:var(--crema);border-color:var(--linea-osc)}
+.resumen-pago{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;border-top:1px solid var(--linea-osc);margin-top:24px;padding-top:20px}
+.resumen-pago small{display:block;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--crema-2)}
+.resumen-pago b{font:500 32px var(--serif)}
+.pasos-gracias{display:grid;gap:12px}.pasos-gracias div{background:var(--verde-2);border-left:3px solid var(--oro);padding:14px 18px;border-radius:2px}
+.pasos-gracias b{display:block;margin-bottom:4px}.pasos-gracias p{margin:0;color:var(--crema-2)}
+td.acciones{display:table-cell}td.acciones>*{margin:3px 6px 3px 0}
+.fila-titulo select{width:auto}
+@media(max-width:600px){.stack td.acciones{display:flow-root}}

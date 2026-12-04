@@ -47,7 +47,7 @@ App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagn�
 ## Puesta en marcha
 
 1. **Base de datos.** En Supabase > SQL Editor corre, en este orden:
-   `supabase/schema.sql`, `schema_v2.sql`, `schema_v3_aviso.sql`, `schema_v4_test.sql` `schema_v5_seguridad.sql` y `schema_v6_recursos.sql` (en el proyecto actual ya están todos aplicados).
+   `supabase/schema.sql`, `schema_v2.sql`, `schema_v3_aviso.sql`, `schema_v4_test.sql` `schema_v5_seguridad.sql`, `schema_v6_recursos.sql` y `schema_v7_inscripciones.sql` (en el proyecto actual ya están todos aplicados).
    Se puede volver a correr sin romper nada.
 2. **Tu usuario admin.** Authentication > Users > Add user (con tu correo). Luego en SQL Editor:
    ```sql
@@ -93,3 +93,34 @@ La app compila, pero falta probarla contra tu proyecto real de Supabase.
 - En Administración > Usuarios se ve qué alumnos ya lo aceptaron y cuándo.
 - El texto está en `src/aviso.js`. Si lo cambias de fondo, sube `AVISO_VERSION` y a todos se les pedirá aceptarlo otra vez.
 - Es un modelo basado en la LFPDPPP de 2025; conviene que lo revise un abogado antes de usarlo con alumnos reales.
+
+## Inscripciones con pago (Stripe)
+
+Flujo: el prospecto entra a `#/inscripcion` (desde el resultado del test o la portada), elige un grupo abierto,
+paga con tarjeta u OXXO en Stripe y, al confirmarse el pago, el sistema solo:
+crea su cuenta, lo mete al grupo, registra el pago, marca su código del test como inscrito y le manda un correo
+para crear su contraseña. En Administración > Inscripciones aparece con el botón **Enviar acceso por WhatsApp**.
+Quien paga en efectivo o transferencia se inscribe con **Inscribir manualmente** (mismo proceso).
+
+Funciones (ya desplegadas): `inscripcion` y `stripe-webhook`, con código compartido en `supabase/functions/_shared/`.
+
+### Para activar los cobros
+1. Crea la cuenta de Stripe de la escuela (stripe.com, país México) y activa **OXXO** en Settings > Payment methods.
+2. En Supabase > Edge Functions > Secrets agrega:
+   - `STRIPE_SECRET_KEY` = la clave secreta (`sk_test_…` para pruebas, `sk_live_…` para cobrar de verdad)
+   - `SITE_URL` = `https://englishwithbeatriz.com`
+3. En Stripe > Developers > Webhooks agrega el endpoint
+   `https://dotbjwmucsozsoctvzpu.supabase.co/functions/v1/stripe-webhook` con los eventos
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+   `checkout.session.async_payment_failed`, `checkout.session.expired`.
+   Copia su *Signing secret* (`whsec_…`) a Supabase como `STRIPE_WEBHOOK_SECRET`.
+4. En Administración > Grupos ponle precio a cada grupo y activa "Mostrar en la página de inscripción".
+
+Mientras no haya clave de Stripe, la página de inscripción muestra los grupos y ofrece inscribirse por WhatsApp.
+
+### Correos de acceso
+- Supabase > Authentication > URL Configuration: Site URL `https://englishwithbeatriz.com` y agrega esa URL en Redirect URLs.
+- **Importante:** el servidor de correo incluido en Supabase solo sirve para pruebas (envía pocos correos por hora
+  y puede limitarse a direcciones del equipo). Para alumnos reales configura un SMTP propio en
+  Authentication > Emails > SMTP Settings (por ejemplo Resend, Brevo o el correo de Google Workspace de la escuela).
+- Opcional: traduce las plantillas "Invite user" y "Reset password" en Authentication > Emails > Templates.

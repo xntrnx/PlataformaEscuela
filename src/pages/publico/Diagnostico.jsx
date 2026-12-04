@@ -145,6 +145,7 @@ export default function Diagnostico() {
         </div>
         <a className="btn xl wa" href={waLink(msg)} target="_blank" rel="noopener noreferrer" onClick={() => registrar("whatsapp", { nivel: nivel.c, puntaje, urgencia: u[0], temperatura: u[2] })}>Enviar mi resultado por WhatsApp</a>
         <p className="hero-nota" style={{ textAlign: "center" }}>Se abre WhatsApp con tu resultado ya escrito. Tú decides si lo mandas.</p>
+        <Link to={`/inscripcion?nivel=${nivel.c}&sesion=${sesion}&nombre=${encodeURIComponent(nombre.trim())}`} className="btn ghost wa" style={{ marginTop: 10 }}>Inscribirme y pagar en línea</Link>
         <div className="test-acciones" style={{ justifyContent: "center" }}>
           <Link to="/" className="btn ghost sm" >Ver los cursos</Link>
           <button className="btn ghost sm" onClick={() => { setResp(Array(N).fill(null)); setUrg(null); setSesion(nuevaSesion()); setPaso(0); }}>Repetir el test</button>

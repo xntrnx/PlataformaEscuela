@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { supabase, ESCUELA_NOMBRE } from "../supabase";
+import { supabase, ESCUELA_NOMBRE, SITIO } from "../supabase";
 import { useAuth } from "../auth";
 import { INICIO, LOGO } from "../rutas";
 
@@ -15,7 +15,8 @@ export default function Login() {
   const { sesion, perfil, error: errPerfil } = useAuth();
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState(() => { try { const m = sessionStorage.getItem("aviso_acceso"); sessionStorage.removeItem("aviso_acceso"); return m || ""; } catch { return ""; } });
+  const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
 
   if (sesion && perfil) return <Navigate to={INICIO[perfil.rol]} replace />;
@@ -27,6 +28,16 @@ export default function Login() {
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: pw });
     setBusy(false);
     if (error) setMsg("Correo o contraseña incorrectos.");
+  }
+
+  async function olvide() {
+    setMsg(""); setOk("");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return setMsg("Escribe tu correo arriba y vuelve a tocar “¿Olvidaste tu contraseña?”.");
+    setBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: SITIO + "/" });
+    setBusy(false);
+    if (error) setMsg("No se pudo enviar el correo: " + error.message);
+    else setOk("Si ese correo está registrado, te llegará un enlace para crear una contraseña nueva.");
   }
 
   return (
@@ -52,9 +63,11 @@ export default function Login() {
             <label>Correo<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
             <label>Contraseña<input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required /></label>
             {(msg || (sesion && errPerfil)) && <p className="error" role="alert">{msg || errPerfil}</p>}
+            {ok && <p className="ok" role="status" style={{ margin: 0 }}>{ok}</p>}
             <button className="btn" disabled={busy}>{busy ? "Entrando…" : "Entrar"}</button>
           </form>
-          <p className="soft sm" style={{ marginTop: 18 }}>¿Olvidaste tu contraseña? Pídele una nueva a la administración de la escuela.</p>
+          <p className="sm" style={{ marginTop: 18 }}><button type="button" className="link" onClick={olvide} disabled={busy}>¿Olvidaste tu contraseña?</button></p>
+          <p className="soft sm">¿Te acabas de inscribir? Revisa tu correo: te enviamos un enlace para crear tu contraseña.</p>
         </div>
       </section>
     </div>

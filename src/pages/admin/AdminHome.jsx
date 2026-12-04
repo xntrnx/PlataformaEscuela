@@ -1,12 +1,14 @@
 import { Navigate, useParams } from "react-router-dom";
 import Prospectos from "./Prospectos";
 import Pagos from "./Pagos";
+import Inscripciones from "./Inscripciones";
 import Usuarios from "./Usuarios";
 import Cursos from "./Cursos";
 import Grupos from "./Grupos";
 
 const SECCIONES = {
   prospectos: ["Prospectos", "Quién hizo el test de nivel, quién escribió por WhatsApp y quién se inscribió.", Prospectos],
+  inscripciones: ["Inscripciones", "Alumnos que pagaron en línea o que inscribiste a mano, y su acceso a la plataforma.", Inscripciones],
   pagos: ["Pagos", "Cargos, cobros y adeudos de los alumnos.", Pagos],
   usuarios: ["Usuarios", "Alumnos, profesores y personal con acceso a la plataforma.", Usuarios],
   cursos: ["Cursos", "Cursos de la escuela y sus unidades en orden.", Cursos],
