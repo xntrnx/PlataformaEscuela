@@ -45,7 +45,7 @@ App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagnÃ
 ## Puesta en marcha
 
 1. **Base de datos.** En Supabase > SQL Editor corre, en este orden:
-   `supabase/schema.sql`, `supabase/schema_v2.sql`, `supabase/schema_v3_aviso.sql` y `supabase/schema_v4_test.sql`.
+   `supabase/schema.sql`, `schema_v2.sql`, `schema_v3_aviso.sql`, `schema_v4_test.sql` y `schema_v5_seguridad.sql` (en el proyecto actual ya estÃ¡n todos aplicados).
    Se puede volver a correr sin romper nada.
 2. **Tu usuario admin.** Authentication > Users > Add user (con tu correo). Luego en SQL Editor:
    ```sql
