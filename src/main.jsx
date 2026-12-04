@@ -1,6 +1,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { configurado, procesarEnlaceDeCorreo } from "./supabase";
 import "./styles.css";
 
 // En celular las tablas .stack se apilan; cada celda toma su etiqueta del encabezado
@@ -12,4 +13,5 @@ new MutationObserver(() => {
   }
 }).observe(document.body, { childList: true, subtree: true });
 
-createRoot(document.getElementById("root")).render(<React.StrictMode><App /></React.StrictMode>);
+const montar = () => createRoot(document.getElementById("root")).render(<React.StrictMode><App /></React.StrictMode>);
+(configurado ? procesarEnlaceDeCorreo() : Promise.resolve()).catch(() => {}).finally(montar);

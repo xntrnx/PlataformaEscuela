@@ -102,7 +102,7 @@ export default function Pagos() {
               <option value="abiertos">Sin pagar</option><option value="vencido">Vencidos</option><option value="pagado">Pagados</option><option value="todos">Todos</option>
             </select>
             <select value={metodo} onChange={(e) => setMetodo(e.target.value)} aria-label="Método al registrar pago">
-              <option value="transferencia">Pago por transferencia</option><option value="efectivo">Pago en efectivo</option><option value="tarjeta">Pago con tarjeta</option><option value="otro">Otro método</option>
+              <option value="transferencia">Pago por transferencia</option><option value="efectivo">Pago en efectivo</option><option value="tarjeta">Pago con tarjeta</option><option value="oxxo">Pago en OXXO</option><option value="otro">Otro método</option>
             </select>
           </div>
         </div>

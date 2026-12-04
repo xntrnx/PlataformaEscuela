@@ -151,7 +151,7 @@ export default function Portada() {
           <p className="eyebrow">Empieza hoy</p>
           <h2>¿En qué nivel de inglés <em>estás realmente?</em></h2>
           <p>Descúbrelo en 5 minutos y recibe una recomendación de curso a tu medida.</p>
-          <div className="hero-acciones"><Link to="/diagnostico" className="btn xl">Conoce tu nivel de inglés →</Link></div>
+          <div className="hero-acciones"><Link to="/diagnostico" className="btn xl">Conoce tu nivel de inglés →</Link><Link to="/inscripcion" className="btn ghost">Ya sé mi nivel: inscribirme</Link></div>
         </section>
       </main>
       <PieSitio />

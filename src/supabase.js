@@ -7,7 +7,9 @@ const url = import.meta.env.VITE_SUPABASE_URL || "https://dotbjwmucsozsoctvzpu.s
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_HrR7ISSGqWj_9wN14JgZow_-M_YDn4R";
 
 export const configurado = Boolean(url && key);
-export const supabase = configurado ? createClient(url, key) : null;
+// detectSessionInUrl desactivado: los enlaces de correo traen el token en el "#", que choca con el
+// HashRouter. Los procesamos a mano en procesarEnlaceDeCorreo() antes de montar la app.
+export const supabase = configurado ? createClient(url, key, { auth: { detectSessionInUrl: false } }) : null;
 export const ESCUELA_NOMBRE = import.meta.env.VITE_ESCUELA_NOMBRE || "English with Beatriz";
 
 // Lanza el error de Supabase para que lo atrape quien llama
@@ -22,3 +24,21 @@ export async function urlArchivo(ruta) {
   if (error) throw new Error(error.message);
   return data.signedUrl;
 }
+
+// Si la página se abrió desde un correo de Supabase (invitación o recuperar contraseña),
+// guarda la sesión y manda a la pantalla para crear contraseña.
+export async function procesarEnlaceDeCorreo() {
+  const h = window.location.hash;
+  if (!/access_token=|error_description=/.test(h)) return;
+  const p = new URLSearchParams(h.replace(/^#\/?/, ""));
+  const limpiar = (ruta) => window.history.replaceState(null, "", window.location.pathname + window.location.search + "#" + ruta);
+  if (p.get("error_description")) {
+    try { sessionStorage.setItem("aviso_acceso", "El enlace ya expiró o ya se usó. Pide uno nuevo con “¿Olvidaste tu contraseña?”."); } catch { /* sin almacenamiento */ }
+    return limpiar("/entrar");
+  }
+  const { error } = await supabase.auth.setSession({ access_token: p.get("access_token"), refresh_token: p.get("refresh_token") });
+  const tipo = p.get("type");
+  limpiar(!error && ["invite", "recovery", "signup", "magiclink"].includes(tipo) ? "/crear-contrasena" : "/");
+}
+
+export const SITIO = (import.meta.env.VITE_SITIO_URL || window.location.origin + window.location.pathname).replace(/\/$/, "");
