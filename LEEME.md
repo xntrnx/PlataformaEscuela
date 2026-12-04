@@ -1,4 +1,22 @@
-# Plataforma escolar (alumnos · profesores · administración)
+# English with Beatriz · sitio y plataforma escolar
+
+## Qué hay en el dominio
+
+- `englishwithbeatriz.com/` → portada de la escuela: menú con Cursos, La maestra, **Alumnos, Profesores y Administración**, y el botón grande **Conoce tu nivel de inglés**.
+- `#/diagnostico` → test de ubicación (14 preguntas del sitio original), resultado con medidor y curso recomendado, y botón de WhatsApp con el código de seguimiento. Registra de forma anónima en `eventos`.
+- `#/entrar/alumnos`, `#/entrar/profesores`, `#/entrar/administracion` → inicio de sesión.
+- Para medir campañas, comparte `englishwithbeatriz.com/?src=fb-enero#/diagnostico`.
+
+Contenido de la portada (cursos, maestra, contacto): `src/escuela.js`. Colores y tipografía: `src/styles.css`.
+
+### Conectar el dominio
+1. En el repo que hoy sirve englishwithbeatriz.com (por ejemplo `Ingl-sconBety`): Settings > Pages > Custom domain → quítalo.
+2. En este repo: Settings > Pages > Source: GitHub Actions; Custom domain: `englishwithbeatriz.com`; activa *Enforce HTTPS*.
+   Los registros DNS no cambian si ya apuntaban a GitHub Pages.
+3. En Supabase > Authentication > URL Configuration pon `https://englishwithbeatriz.com` como Site URL.
+4. Corre `supabase/schema_v4_test.sql` (el test ahora tiene 14 preguntas).
+
+## Plataforma (alumnos · profesores · administración)
 
 App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagnóstico de inglés.
 
@@ -27,7 +45,7 @@ App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagn�
 ## Puesta en marcha
 
 1. **Base de datos.** En Supabase > SQL Editor corre, en este orden:
-   `schema.sql` (el del diagnóstico, si no lo corriste ya) y luego `supabase/schema_v2.sql`.
+   `supabase/schema.sql`, `supabase/schema_v2.sql`, `supabase/schema_v3_aviso.sql` y `supabase/schema_v4_test.sql`.
    Se puede volver a correr sin romper nada.
 2. **Tu usuario admin.** Authentication > Users > Add user (con tu correo). Luego en SQL Editor:
    ```sql

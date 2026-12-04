@@ -1,27 +1,31 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { Tabs } from "../../ui";
+import { Navigate, useParams } from "react-router-dom";
 import Prospectos from "./Prospectos";
 import Pagos from "./Pagos";
 import Usuarios from "./Usuarios";
 import Cursos from "./Cursos";
 import Grupos from "./Grupos";
 
-const TABS = [["prospectos", "Prospectos"], ["pagos", "Pagos"], ["usuarios", "Usuarios"], ["cursos", "Cursos"], ["grupos", "Grupos"]];
+const SECCIONES = {
+  prospectos: ["Prospectos", "Quién hizo el test de nivel, quién escribió por WhatsApp y quién se inscribió.", Prospectos],
+  pagos: ["Pagos", "Cargos, cobros y adeudos de los alumnos.", Pagos],
+  usuarios: ["Usuarios", "Alumnos, profesores y personal con acceso a la plataforma.", Usuarios],
+  cursos: ["Cursos", "Cursos de la escuela y sus unidades en orden.", Cursos],
+  grupos: ["Grupos", "Grupos activos, su profesor y sus alumnos.", Grupos],
+};
 
 export default function AdminHome() {
-  const inicial = (() => { try { return sessionStorage.getItem("admin_tab") || "prospectos"; } catch { return "prospectos"; } })();
-  const [tab, setTab] = useState(inicial);
-  const cambiar = (t) => { setTab(t); try { sessionStorage.setItem("admin_tab", t); } catch { /* sin almacenamiento */ } };
+  const { seccion } = useParams();
+  const s = SECCIONES[seccion];
+  if (!s) return <Navigate to="/admin/prospectos" replace />;
+  const [titulo, sub, Componente] = s;
   return (
     <>
-      <div className="fila-titulo"><h1>Administración</h1><Link to="/profesor" className="btn ghost sm">Ver grupos como profesor</Link></div>
-      <Tabs tabs={TABS} active={tab} onChange={cambiar} />
-      {tab === "prospectos" && <Prospectos />}
-      {tab === "pagos" && <Pagos />}
-      {tab === "usuarios" && <Usuarios />}
-      {tab === "cursos" && <Cursos />}
-      {tab === "grupos" && <Grupos />}
+      <header className="encabezado">
+        <p className="eyebrow">Administración</p>
+        <h1>{titulo}</h1>
+        <p className="soft">{sub}</p>
+      </header>
+      <Componente />
     </>
   );
 }

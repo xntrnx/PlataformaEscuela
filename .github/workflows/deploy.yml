@@ -2,7 +2,8 @@
 # En el repo: Settings > Pages > Source: GitHub Actions
 # y en Settings > Secrets and variables > Actions agrega:
 #   VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_ESCUELA_NOMBRE,
-#   VITE_RESPONSABLE, VITE_DOMICILIO, VITE_CORREO_PRIVACIDAD
+#   VITE_RESPONSABLE, VITE_DOMICILIO, VITE_CORREO_PRIVACIDAD,
+#   VITE_ESCUELA_CODIGO, VITE_WHATSAPP, VITE_CORREO_CONTACTO, VITE_INSTAGRAM
 name: Deploy
 on:
   push: { branches: [main] }
@@ -25,6 +26,10 @@ jobs:
           VITE_RESPONSABLE: ${{ secrets.VITE_RESPONSABLE }}
           VITE_DOMICILIO: ${{ secrets.VITE_DOMICILIO }}
           VITE_CORREO_PRIVACIDAD: ${{ secrets.VITE_CORREO_PRIVACIDAD }}
+          VITE_ESCUELA_CODIGO: ${{ secrets.VITE_ESCUELA_CODIGO }}
+          VITE_WHATSAPP: ${{ secrets.VITE_WHATSAPP }}
+          VITE_CORREO_CONTACTO: ${{ secrets.VITE_CORREO_CONTACTO }}
+          VITE_INSTAGRAM: ${{ secrets.VITE_INSTAGRAM }}
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
   deploy:

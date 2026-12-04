@@ -17,7 +17,11 @@ export default function ProfesorHome() {
   if (error) return <Fallo msg={error} />;
   return (
     <>
-      <h1>{perfil.rol === "admin" ? "Todos los grupos" : "Mis grupos"}</h1>
+      <header className="encabezado">
+        <p className="eyebrow">Docencia</p>
+        <h1>{perfil.rol === "admin" ? "Todos los grupos" : "Mis grupos"}</h1>
+        <p className="soft">Entra a un grupo para marcar unidades, asignar tareas y calificar.</p>
+      </header>
       {!data.length && <Vacio>No tienes grupos asignados. La administración los asigna desde su panel.</Vacio>}
       <div className="grid">
         {data.map((g) => {
