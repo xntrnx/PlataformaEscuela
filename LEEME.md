@@ -47,7 +47,8 @@ App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagn�
    npm run dev      # para probar en tu compu
    ```
 5. **Publicar en GitHub Pages.** Sube la carpeta a un repo, en Settings > Pages elige *GitHub Actions*
-   y agrega los secretos `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` y `VITE_ESCUELA_NOMBRE`.
+   y agrega los secretos `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_ESCUELA_NOMBRE`,
+   `VITE_RESPONSABLE`, `VITE_DOMICILIO` y `VITE_CORREO_PRIVACIDAD`.
    Cada push a `main` publica solo (`.github/workflows/deploy.yml`).
 
 ## Seguridad (reglas en la base, no solo en la app)
@@ -62,7 +63,13 @@ App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagn�
 Probé estas reglas en una base local con alumnos, profesores y admins de dos escuelas.
 La app compila, pero falta probarla contra tu proyecto real de Supabase.
 
-## Privacidad
+## Aviso de privacidad para alumnos
 
-Ahora sí se guardan datos personales de alumnos (nombre, correo, calificaciones, archivos, pagos).
-El aviso de privacidad del diagnóstico no cubre esto: la escuela necesita un aviso para alumnos inscritos.
+- Corre `supabase/schema_v3_aviso.sql` en el SQL Editor (después de `schema_v2.sql`).
+- Llena en el `.env` (y en los secretos del repo) `VITE_RESPONSABLE`, `VITE_DOMICILIO` y `VITE_CORREO_PRIVACIDAD`.
+- La primera vez que un alumno entra, ve el aviso completo y tiene que aceptarlo para continuar.
+  Si es menor de edad, lo acepta su madre, padre o tutor.
+- El aviso también se puede leer sin entrar en `#/aviso` (enlace en el login y al pie de cada página).
+- En Administración > Usuarios se ve qué alumnos ya lo aceptaron y cuándo.
+- El texto está en `src/aviso.js`. Si lo cambias de fondo, sube `AVISO_VERSION` y a todos se les pedirá aceptarlo otra vez.
+- Es un modelo basado en la LFPDPPP de 2025; conviene que lo revise un abogado antes de usarlo con alumnos reales.

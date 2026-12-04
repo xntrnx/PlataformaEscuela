@@ -94,3 +94,12 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   .stack td:empty{display:none}.stack td.n{text-align:start}
 }
 @media(prefers-reduced-motion:reduce){.progress-fill{transition:none}}
+/* Aviso de privacidad */
+.aviso-pagina{max-width:760px;margin:0 auto;padding:24px max(4vw,16px) 60px}
+.aviso-pagina h2{margin:22px 0 6px;font-size:18px}
+.aviso-pagina p,.aviso-pagina li{max-width:70ch}
+.aviso-pagina ul{padding-left:20px;margin:6px 0 10px;display:grid;gap:4px}
+.aviso-caja{max-height:55vh;overflow-y:auto;border:1px solid var(--line);border-radius:14px;padding:4px 18px 14px;background:var(--card);margin:14px 0}
+.aviso-check{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:15px;margin:8px 0 14px;cursor:pointer}
+.aviso-check input{margin-top:2px}
+.pie{text-align:center;padding:0 16px 32px;font-size:14px}.pie a{color:var(--soft)}

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { supabase, q } from "../../supabase";
 import { useAuth } from "../../auth";
-import { useLoad, Cargando, Fallo, Vacio, Accion, Badge } from "../../ui";
+import { useLoad, Cargando, Fallo, Vacio, Accion, Badge, fecha } from "../../ui";
+import { AVISO_VERSION } from "../../aviso";
 
 const ROL = { alumno: "Alumno", profesor: "Profesor", admin: "Administración" };
 
@@ -18,7 +19,7 @@ async function llamar(body) {
 
 export default function Usuarios() {
   const { perfil } = useAuth();
-  const { data, error, loading, reload } = useLoad(() => q(supabase.from("perfiles").select("id, nombre, rol, activo, creado").eq("escuela", perfil.escuela).order("nombre")), [perfil.escuela]);
+  const { data, error, loading, reload } = useLoad(() => q(supabase.from("perfiles").select("*").eq("escuela", perfil.escuela).order("nombre")), [perfil.escuela]);
   const [f, setF] = useState({ nombre: "", email: "", rol: "alumno" });
   const [clave, setClave] = useState(null);
   const [filtro, setFiltro] = useState("todos");
@@ -71,13 +72,14 @@ export default function Usuarios() {
             <option value="todos">Todos</option><option value="alumno">Alumnos</option><option value="profesor">Profesores</option><option value="admin">Administración</option>
           </select></div>
         {!lista.length ? <Vacio>Sin usuarios.</Vacio> : (
-          <table className="stack"><thead><tr><th>Nombre</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
+          <table className="stack"><thead><tr><th>Nombre</th><th>Rol</th><th>Estado</th><th>Aviso de privacidad</th><th></th></tr></thead>
             <tbody>{lista.map((u) => (
               <tr key={u.id}><td><b>{u.nombre}</b></td>
                 <td>{u.id === perfil.id ? ROL[u.rol] : (
                   <select value={u.rol} aria-label={"Rol de " + u.nombre} onChange={(e) => actualizar(u, { rol: e.target.value }).catch((x) => alert(x.message))}>
                     <option value="alumno">Alumno</option><option value="profesor">Profesor</option><option value="admin">Administración</option></select>)}</td>
                 <td>{u.activo ? <Badge tono="verde">Activo</Badge> : <Badge tono="gris">Inactivo</Badge>}</td>
+                <td>{u.rol !== "alumno" ? "" : u.aviso_version === AVISO_VERSION ? <span className="sm">Aceptado {fecha(u.aviso_aceptado)}</span> : <Badge tono="ambar">Pendiente</Badge>}</td>
                 <td className="acciones">{u.id !== perfil.id && <>
                   <Accion className="btn ghost sm" onClick={() => actualizar(u, { activo: !u.activo })}>{u.activo ? "Desactivar" : "Activar"}</Accion>
                   <Accion className="btn ghost sm" onClick={() => reiniciar(u)}>Nueva contraseña</Accion></>}</td></tr>

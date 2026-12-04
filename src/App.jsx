@@ -1,4 +1,4 @@
-import { HashRouter, Navigate, Route, Routes, Link } from "react-router-dom";
+import { HashRouter, Navigate, Route, Routes, Link, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth";
 import { configurado, ESCUELA_NOMBRE } from "./supabase";
 import Login from "./pages/Login";
@@ -8,6 +8,8 @@ import Grupo from "./pages/profesor/Grupo";
 import Entregas from "./pages/profesor/Entregas";
 import Examen from "./pages/profesor/Examen";
 import AdminHome from "./pages/admin/AdminHome";
+import { AvisoPublico, AceptarAviso } from "./pages/Aviso";
+import { AVISO_VERSION } from "./aviso";
 
 const INICIO = { alumno: "/alumno", profesor: "/profesor", admin: "/admin" };
 
@@ -23,6 +25,7 @@ function Shell({ children }) {
         </div>
       </header>
       <main className="wrap">{children}</main>
+      <footer className="pie"><Link to="/aviso">Aviso de privacidad</Link></footer>
     </>
   );
 }
@@ -35,9 +38,13 @@ function Solo({ roles, children }) {
 }
 
 function Rutas() {
-  const { sesion, perfil, error } = useAuth();
+  const { sesion, perfil, error, recargar, salir } = useAuth();
+  const { pathname } = useLocation();
+  if (pathname === "/aviso") return <AvisoPublico />;
   if (sesion === undefined || (sesion && perfil === null)) return <p className="centro soft">Cargando…</p>;
   if (!sesion || !perfil) return <Login aviso={error} />;
+  // Los alumnos aceptan el aviso al entrar por primera vez y cada vez que cambia de versión
+  if (perfil.rol === "alumno" && perfil.aviso_version !== AVISO_VERSION) return <AceptarAviso onAceptado={recargar} onSalir={salir} />;
   return (
     <Routes>
       <Route path="/" element={<Navigate to={INICIO[perfil.rol]} replace />} />

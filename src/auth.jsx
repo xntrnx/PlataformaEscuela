@@ -15,16 +15,19 @@ export function AuthProvider({ children }) {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  const [vuelta, setVuelta] = useState(0);
   useEffect(() => {
     if (!sesion) { setPerfil(null); return; }
-    q(supabase.from("perfiles").select("id, escuela, rol, nombre, activo").eq("id", sesion.user.id).maybeSingle())
+    // "*" para que funcione aunque todavía no se haya corrido schema_v3_aviso.sql
+    q(supabase.from("perfiles").select("*").eq("id", sesion.user.id).maybeSingle())
       .then((p) => {
         if (!p || !p.activo) { setError("Tu usuario no está activo. Habla con la escuela."); setPerfil(false); }
         else { setError(""); setPerfil(p); }
       })
       .catch((e) => { setError(e.message); setPerfil(false); });
-  }, [sesion]);
+  }, [sesion, vuelta]);
 
   const salir = () => supabase.auth.signOut();
-  return <Ctx.Provider value={{ sesion, perfil, error, salir }}>{children}</Ctx.Provider>;
+  const recargar = () => setVuelta((n) => n + 1);
+  return <Ctx.Provider value={{ sesion, perfil, error, salir, recargar }}>{children}</Ctx.Provider>;
 }

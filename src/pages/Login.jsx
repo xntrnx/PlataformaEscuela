@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase, ESCUELA_NOMBRE } from "../supabase";
 
 export default function Login({ aviso }) {
@@ -26,6 +27,7 @@ export default function Login({ aviso }) {
         {msg && <p className="error" role="alert">{msg}</p>}
         <button className="btn" disabled={busy}>{busy ? "Entrando…" : "Entrar"}</button>
       </form>
+      <p className="soft sm" style={{ marginTop: 18 }}><Link to="/aviso">Aviso de privacidad</Link></p>
     </div>
   );
 }
