@@ -1,5 +1,5 @@
-// Lógica compartida: completar una inscripción ya pagada.
-// Crea (o reutiliza) la cuenta del alumno, lo mete al grupo, registra el pago,
+// Lógica compartida: completar una contratación ya pagada.
+// Crea (o reutiliza) la cuenta del alumno, lo inscribe (grupo o plan 1 a 1), registra el pago,
 // marca al prospecto como inscrito y le manda el correo para crear su contraseña.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 
@@ -12,36 +12,67 @@ export const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 export const sitio = () => (Deno.env.get("SITE_URL") || "https://englishwithbeatriz.com").replace(/\/$/, "");
+export const CURSO_PARTICULAR = "Clases particulares 1 a 1";
 
 type Solicitud = {
-  id: string; escuela: string; grupo_id: string; nombre: string; email: string;
-  telefono: string | null; sesion: string | null; monto: number; estado: string;
+  id: string; escuela: string; tipo: string; grupo_id: string | null; clases: number | null; diagnostico: unknown;
+  nombre: string; email: string; telefono: string | null; sesion: string | null; monto: number; estado: string;
 };
 
+// Crea la cuenta. Si el correo no se puede enviar (por ejemplo, sin SMTP propio), la crea sin correo:
+// la administración genera una contraseña temporal y la manda por WhatsApp desde el panel.
+async function crearCuenta(db: SupabaseClient, email: string, nombre: string) {
+  const inv = await db.auth.admin.inviteUserByEmail(email, { redirectTo: sitio() + "/", data: { nombre } });
+  if (!inv.error && inv.data?.user) return { id: inv.data.user.id, correoEnviado: true };
+  const nuevo = await db.auth.admin.createUser({ email, email_confirm: true, user_metadata: { nombre } });
+  if (nuevo.error || !nuevo.data?.user) throw new Error("No se pudo crear la cuenta: " + (nuevo.error?.message ?? inv.error?.message ?? ""));
+  return { id: nuevo.data.user.id, correoEnviado: false };
+}
+
+async function inscribirParticular(db: SupabaseClient, s: Solicitud, alumnoId: string) {
+  const { data: plan } = await db.from("planes_particulares").select("id, clases_contratadas, grupo_id")
+    .eq("escuela", s.escuela).eq("alumno_id", alumnoId).maybeSingle();
+  if (plan) {
+    await db.from("planes_particulares").update({ clases_contratadas: plan.clases_contratadas + (s.clases ?? 0), actualizado: new Date().toISOString() }).eq("id", plan.id);
+    await db.from("grupos").update({ activo: true }).eq("id", plan.grupo_id);
+    return;
+  }
+  let { data: curso } = await db.from("cursos").select("id").eq("escuela", s.escuela).eq("nombre", CURSO_PARTICULAR).maybeSingle();
+  if (!curso) {
+    const r = await db.from("cursos").insert({ escuela: s.escuela, nombre: CURSO_PARTICULAR, descripcion: "Plan personalizado diseñado a partir del diagnóstico del alumno" }).select("id").single();
+    if (r.error) throw new Error(r.error.message);
+    curso = r.data;
+  }
+  const g = await db.from("grupos").insert({ escuela: s.escuela, curso_id: curso!.id, nombre: `1 a 1 · ${s.nombre}`.slice(0, 80), tipo: "particular", precio: null, activo: true }).select("id").single();
+  if (g.error) throw new Error(g.error.message);
+  await db.from("grupo_alumnos").insert({ grupo_id: g.data.id, alumno_id: alumnoId });
+  const p = await db.from("planes_particulares").insert({ escuela: s.escuela, alumno_id: alumnoId, grupo_id: g.data.id, clases_contratadas: s.clases ?? 0, diagnostico: s.diagnostico ?? null });
+  if (p.error) throw new Error(p.error.message);
+}
+
 export async function completarInscripcion(db: SupabaseClient, solicitudId: string, metodo: string, referencia: string | null) {
-  // Candado: solo una ejecución pasa de pendiente/esperando a procesando (los webhooks pueden repetirse)
+  // Candado: solo una ejecución pasa a "procesando" (los webhooks pueden repetirse)
   const { data: tomadas, error: e0 } = await db.from("solicitudes_inscripcion")
     .update({ estado: "procesando", metodo })
     .eq("id", solicitudId).in("estado", ["pendiente", "esperando_pago", "error"])
-    .select("id, escuela, grupo_id, nombre, email, telefono, sesion, monto, estado");
+    .select("id, escuela, tipo, grupo_id, clases, diagnostico, nombre, email, telefono, sesion, monto, estado");
   if (e0) throw new Error(e0.message);
   if (!tomadas?.length) return { yaProcesada: true };
   const s = tomadas[0] as Solicitud;
 
   try {
-    const { data: grupo } = await db.from("grupos").select("nombre, escuela").eq("id", s.grupo_id).single();
-    if (!grupo || grupo.escuela !== s.escuela) throw new Error("Grupo no encontrado");
+    let grupoNombre = "";
+    if (s.tipo === "grupal") {
+      const { data: grupo } = await db.from("grupos").select("nombre, escuela").eq("id", s.grupo_id).single();
+      if (!grupo || grupo.escuela !== s.escuela) throw new Error("Grupo no encontrado");
+      grupoNombre = grupo.nombre;
+    }
 
     let alumnoId = (await db.rpc("usuario_por_correo", { correo: s.email })).data as string | null;
     let correoEnviado = false;
-    if (!alumnoId) {
-      const { data, error } = await db.auth.admin.inviteUserByEmail(s.email, { redirectTo: sitio() + "/", data: { nombre: s.nombre } });
-      if (error || !data?.user) throw new Error("No se pudo crear la cuenta: " + (error?.message ?? ""));
-      alumnoId = data.user.id;
-      correoEnviado = true;
-    }
+    if (!alumnoId) ({ id: alumnoId, correoEnviado } = await crearCuenta(db, s.email, s.nombre));
 
-    const { data: perfil } = await db.from("perfiles").select("id, escuela, rol").eq("id", alumnoId).maybeSingle();
+    const { data: perfil } = await db.from("perfiles").select("id, escuela").eq("id", alumnoId).maybeSingle();
     if (!perfil) {
       const { error } = await db.from("perfiles").insert({ id: alumnoId, escuela: s.escuela, rol: "alumno", nombre: s.nombre });
       if (error) throw new Error(error.message);
@@ -51,11 +82,16 @@ export async function completarInscripcion(db: SupabaseClient, solicitudId: stri
       await db.from("perfiles").update({ activo: true }).eq("id", alumnoId);
     }
 
-    await db.from("grupo_alumnos").upsert({ grupo_id: s.grupo_id, alumno_id: alumnoId }, { onConflict: "grupo_id,alumno_id", ignoreDuplicates: true });
+    if (s.tipo === "grupal") {
+      await db.from("grupo_alumnos").upsert({ grupo_id: s.grupo_id, alumno_id: alumnoId }, { onConflict: "grupo_id,alumno_id", ignoreDuplicates: true });
+    } else {
+      await inscribirParticular(db, s, alumnoId!);
+    }
+
     const hoy = new Date().toISOString().slice(0, 10);
+    const concepto = s.tipo === "grupal" ? `Módulo · ${grupoNombre}` : `Clases particulares 1 a 1 · ${s.clases} clase(s)`;
     const { error: ep } = await db.from("pagos").insert({
-      escuela: s.escuela, alumno_id: alumnoId, concepto: `Inscripción · ${grupo.nombre}`.slice(0, 120),
-      monto: s.monto, fecha_limite: hoy, pagado: hoy, metodo, referencia,
+      escuela: s.escuela, alumno_id: alumnoId, concepto: concepto.slice(0, 120), monto: s.monto, fecha_limite: hoy, pagado: hoy, metodo, referencia,
     });
     if (ep) throw new Error(ep.message);
     if (s.sesion) await db.from("inscripciones").upsert({ sesion: s.sesion, escuela: s.escuela }, { onConflict: "sesion", ignoreDuplicates: true });

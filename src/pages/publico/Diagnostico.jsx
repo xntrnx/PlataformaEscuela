@@ -143,9 +143,10 @@ export default function Diagnostico() {
           <p className="eyebrow" style={{ margin: 0 }}>Curso recomendado · empieza en {nivel.desde}</p>
           <h3>{nivel.curso}</h3><p>{nivel.desc}</p>
         </div>
-        <a className="btn xl wa" href={waLink(msg)} target="_blank" rel="noopener noreferrer" onClick={() => registrar("whatsapp", { nivel: nivel.c, puntaje, urgencia: u[0], temperatura: u[2] })}>Enviar mi resultado por WhatsApp</a>
-        <p className="hero-nota" style={{ textAlign: "center" }}>Se abre WhatsApp con tu resultado ya escrito. Tú decides si lo mandas.</p>
-        <Link to={`/inscripcion?nivel=${nivel.c}&sesion=${sesion}&nombre=${encodeURIComponent(nombre.trim())}`} className="btn ghost wa" style={{ marginTop: 10 }}>Inscribirme y pagar en línea</Link>
+        <Link to={`/contratar?nivel=${nivel.c}&sesion=${sesion}&nombre=${encodeURIComponent(nombre.trim())}`} className="btn xl wa">Contratar mi curso →</Link>
+        <p className="hero-nota" style={{ textAlign: "center" }}>Curso grupal: {"$"}1,500 MXN por módulo-mes. Ves el detalle, el contrato y pagas en línea.</p>
+        <Link to={`/contratar?servicio=particular&nivel=${nivel.c}&sesion=${sesion}&nombre=${encodeURIComponent(nombre.trim())}`} className="btn ghost wa" style={{ marginTop: 6 }}>Prefiero clases particulares 1 a 1</Link>
+        <p className="hero-nota" style={{ textAlign: "center" }}>¿Dudas? <a href={waLink(msg)} target="_blank" rel="noopener noreferrer" style={{ color: "var(--oro-2)" }} onClick={() => registrar("whatsapp", { nivel: nivel.c, puntaje, urgencia: u[0], temperatura: u[2] })}>Escríbenos por WhatsApp</a></p>
         <div className="test-acciones" style={{ justifyContent: "center" }}>
           <Link to="/" className="btn ghost sm" >Ver los cursos</Link>
           <button className="btn ghost sm" onClick={() => { setResp(Array(N).fill(null)); setUrg(null); setSesion(nuevaSesion()); setPaso(0); }}>Repetir el test</button>

@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase, q } from "../../supabase";
-import { useLoad, Progress, Tabs, Cargando, Fallo, Vacio, Accion, Badge, fecha, pct } from "../../ui";
+import { useLoad, Progress, Tabs, Cargando, Fallo, Vacio, Accion, Badge, fecha, pct, uno } from "../../ui";
 import { ListaRecursos, SubirRecurso } from "../../recursos";
+import { DiagnosticoResumen } from "../../diagnostico";
 
 const cargar = (id) => q(supabase.from("grupos")
-  .select(`id, nombre, curso:cursos(nombre, unidades(id, orden, titulo)), unidades_completadas(unidad_id, completada),
+  .select(`id, nombre, tipo, curso:cursos(nombre, unidades(id, orden, titulo)), planes_particulares(id, clases_contratadas, clases_impartidas, diagnostico, estrategia), unidades_completadas(unidad_id, completada),
            grupo_alumnos(alumno:perfiles(id, nombre)),
            tareas(id, titulo, tipo, fecha_limite, puntos, creado, entregas(id, calificacion)),
            examenes(id, titulo, fecha, puntos, calificaciones_examen(alumno_id)),
@@ -14,7 +15,7 @@ const cargar = (id) => q(supabase.from("grupos")
 
 export default function Grupo() {
   const { id } = useParams();
-  const [tab, setTab] = useState("unidades");
+  const [tab, setTab] = useState(null);
   const { data: g, error, loading, reload } = useLoad(() => cargar(id), [id]);
   if (loading && !g) return <Cargando />;
   if (error) return <Fallo msg={error} />;
@@ -22,20 +23,27 @@ export default function Grupo() {
   const unidades = [...(g.curso?.unidades || [])].sort((a, b) => a.orden - b.orden);
   const hechas = new Set(g.unidades_completadas.map((u) => u.unidad_id));
   const alumnos = g.grupo_alumnos.map((x) => x.alumno).filter(Boolean).sort((a, b) => a.nombre.localeCompare(b.nombre));
+  const particular = g.tipo === "particular";
+  const plan = uno(g.planes_particulares) || null;
+  const pestana = tab || (particular ? "plan" : "unidades");
 
   return (
     <>
       <p className="migas"><Link to="/profesor">← Grupos</Link></p>
       <h1>{g.nombre}</h1>
       <p className="soft">{g.curso?.nombre} · {alumnos.length} alumnos</p>
-      <Progress value={pct(hechas.size, unidades.length)} label="Avance del grupo" />
-      <Tabs active={tab} onChange={setTab} tabs={[["unidades", "Unidades"], ["materiales", "Materiales"], ["tareas", "Tareas"], ["examenes", "Exámenes"], ["alumnos", "Alumnos"]]} />
+      {!particular && <Progress value={pct(hechas.size, unidades.length)} label="Avance del grupo" />}
+      {particular && plan && <Progress value={pct(plan.clases_impartidas, plan.clases_contratadas)} label="Clases impartidas" />}
+      <Tabs active={pestana} onChange={setTab} tabs={particular
+        ? [["plan", "Plan 1 a 1"], ["materiales", "Materiales"], ["tareas", "Tareas"], ["examenes", "Exámenes"]]
+        : [["unidades", "Unidades"], ["materiales", "Materiales"], ["tareas", "Tareas"], ["examenes", "Exámenes"], ["alumnos", "Alumnos"]]} />
+      {pestana === "plan" && plan && <Plan plan={plan} onCambio={reload} />}
 
-      {tab === "unidades" && <Unidades grupoId={g.id} unidades={unidades} hechas={hechas} onCambio={reload} />}
-      {tab === "materiales" && <Materiales g={g} onCambio={reload} />}
-      {tab === "tareas" && <Tareas g={g} total={alumnos.length} onCambio={reload} />}
-      {tab === "examenes" && <Examenes g={g} total={alumnos.length} onCambio={reload} />}
-      {tab === "alumnos" && (
+      {pestana === "unidades" && <Unidades grupoId={g.id} unidades={unidades} hechas={hechas} onCambio={reload} />}
+      {pestana === "materiales" && <Materiales g={g} onCambio={reload} />}
+      {pestana === "tareas" && <Tareas g={g} total={alumnos.length} onCambio={reload} />}
+      {pestana === "examenes" && <Examenes g={g} total={alumnos.length} onCambio={reload} />}
+      {pestana === "alumnos" && (
         <section className="card">{!alumnos.length ? <Vacio>Sin alumnos. La administración los agrega al grupo.</Vacio> :
           <ul className="simple">{alumnos.map((a) => <li key={a.id}>{a.nombre}</li>)}</ul>}</section>
       )}
@@ -159,6 +167,44 @@ function Materiales({ g, onCambio }) {
       <section className="card">
         <h2>Materiales del grupo ({g.recursos.length})</h2>
         <ListaRecursos recursos={g.recursos} tareas={g.tareas} onBorrar={quitar} vacio="Todavía no has subido materiales a este grupo." />
+      </section>
+    </>
+  );
+}
+
+function Plan({ plan, onCambio }) {
+  const [estrategia, setEstrategia] = useState(plan.estrategia || "");
+  const [ok, setOk] = useState("");
+  const guardar = async () => {
+    await q(supabase.from("planes_particulares").update({ estrategia: estrategia.trim() || null, actualizado: new Date().toISOString() }).eq("id", plan.id));
+    setOk("Guardado. El alumno ya lo ve en su plataforma."); onCambio();
+  };
+  const clase = async (d) => {
+    const n = Math.max(0, Math.min(plan.clases_contratadas, plan.clases_impartidas + d));
+    await q(supabase.from("planes_particulares").update({ clases_impartidas: n, actualizado: new Date().toISOString() }).eq("id", plan.id));
+    onCambio();
+  };
+  const restantes = plan.clases_contratadas - plan.clases_impartidas;
+  return (
+    <>
+      <section className="card">
+        <h2>Clases</h2>
+        <div className="plan-clases">
+          <span><b>{plan.clases_impartidas}</b> de {plan.clases_contratadas} impartidas · quedan {restantes}</span>
+          <Accion className="btn sm ok" onClick={() => clase(1)} disabled={restantes <= 0}>Registrar clase impartida</Accion>
+          <Accion className="btn ghost sm" onClick={() => clase(-1)} disabled={plan.clases_impartidas <= 0}>Deshacer</Accion>
+        </div>
+      </section>
+      <section className="card">
+        <h2>Diagnóstico del alumno</h2>
+        <DiagnosticoResumen d={plan.diagnostico} />
+      </section>
+      <section className="card">
+        <h2>Estrategia pedagógica</h2>
+        <p className="soft sm">Con base en el diagnóstico: objetivo medible, prioridades, plan por semanas y cómo se va a evaluar el avance. El alumno la ve en su plataforma.</p>
+        <textarea rows={10} value={estrategia} onChange={(e) => { setEstrategia(e.target.value); setOk(""); }} maxLength={6000}
+          placeholder={"Objetivo: …\nPrioridades: …\nSemanas 1–2: …\nSemanas 3–4: …\nEvaluación: …"} />
+        <div style={{ marginTop: 12 }}><Accion onClick={guardar}>Guardar estrategia</Accion> {ok && <span className="ok">{ok}</span>}</div>
       </section>
     </>
   );

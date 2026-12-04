@@ -47,7 +47,7 @@ App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagn�
 ## Puesta en marcha
 
 1. **Base de datos.** En Supabase > SQL Editor corre, en este orden:
-   `supabase/schema.sql`, `schema_v2.sql`, `schema_v3_aviso.sql`, `schema_v4_test.sql` `schema_v5_seguridad.sql`, `schema_v6_recursos.sql` y `schema_v7_inscripciones.sql` (en el proyecto actual ya están todos aplicados).
+   `supabase/schema.sql`, `schema_v2.sql`, `schema_v3_aviso.sql`, `schema_v4_test.sql` `schema_v5_seguridad.sql`, `schema_v6_recursos.sql`, `schema_v7_inscripciones.sql` y `schema_v8_contratacion.sql`.
    Se puede volver a correr sin romper nada.
 2. **Tu usuario admin.** Authentication > Users > Add user (con tu correo). Luego en SQL Editor:
    ```sql
@@ -124,3 +124,20 @@ Mientras no haya clave de Stripe, la página de inscripción muestra los grupos 
   y puede limitarse a direcciones del equipo). Para alumnos reales configura un SMTP propio en
   Authentication > Emails > SMTP Settings (por ejemplo Resend, Brevo o el correo de Google Workspace de la escuela).
 - Opcional: traduce las plantillas "Invite user" y "Reset password" en Authentication > Emails > Templates.
+
+## Embudo de contratación (v8)
+
+- `#/contratar`: el prospecto elige **curso grupal** ($1,500 MXN por módulo-mes) o **clases particulares 1 a 1**
+  ($700 MXN por clase). Grupal: elige grupo → datos → contrato → pago. 1 a 1: diagnóstico de necesidades a fondo →
+  paquete de clases → datos → contrato → pago.
+- El contrato (`src/contratos.js`, versión `CONTRATO_VERSION`) se llena con los datos del alumno y se guarda una copia
+  exacta del texto aceptado en cada solicitud. Se puede imprimir o guardar como PDF. **Modelo para revisión legal.**
+- Pago con tarjeta u OXXO (Stripe, cuando esté activo) o por **transferencia**: se genera un folio y la
+  administración confirma el pago en Administración > Inscripciones.
+- Las tarifas viven en la tabla `tarifas` (el servidor calcula los montos ahí). Los datos bancarios para
+  transferencia van en `VITE_BANCO`, `VITE_TITULAR` y `VITE_CLABE`.
+- 1 a 1: al confirmarse el pago se crea un grupo privado y un plan con el diagnóstico. La administración le asigna
+  profesor en Grupos; el profesor ve el diagnóstico, escribe la estrategia pedagógica y registra las clases impartidas;
+  el alumno ve su estrategia y sus clases restantes.
+- Si no hay SMTP propio, la cuenta se crea sin correo y desde Inscripciones se genera una contraseña temporal que se
+  manda por WhatsApp.

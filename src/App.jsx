@@ -4,7 +4,8 @@ import { AuthProvider, useAuth } from "./auth";
 import { configurado, ESCUELA_NOMBRE } from "./supabase";
 import Portada from "./pages/publico/Portada";
 import Diagnostico from "./pages/publico/Diagnostico";
-import Inscripcion, { Gracias } from "./pages/publico/Inscripcion";
+import { Gracias } from "./pages/publico/Inscripcion";
+import Contratar from "./pages/publico/Contratar";
 import CrearContrasena from "./pages/CrearContrasena";
 import Login from "./pages/Login";
 import AlumnoHome from "./pages/alumno/AlumnoHome";
@@ -96,7 +97,8 @@ function Rutas() {
       <Route path="/" element={<Portada />} />
       <Route path="/diagnostico" element={<Diagnostico />} />
       <Route path="/aviso" element={<AvisoPublico />} />
-      <Route path="/inscripcion" element={<Inscripcion />} />
+      <Route path="/contratar" element={<Contratar />} />
+      <Route path="/inscripcion" element={<Contratar />} />
       <Route path="/inscripcion/gracias" element={<Gracias />} />
       <Route path="/crear-contrasena" element={<CrearContrasena />} />
       <Route path="/entrar" element={<Login />} />

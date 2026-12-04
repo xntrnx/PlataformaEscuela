@@ -3,19 +3,23 @@ import { supabase, q, SITIO } from "../../supabase";
 import { useAuth } from "../../auth";
 import { ESCUELA } from "../../escuela";
 import { useLoad, Cargando, Fallo, Vacio, Accion, Badge, fechaHora, dinero } from "../../ui";
+import { DiagnosticoResumen } from "../../diagnostico";
 
-const ESTADO = {
-  pagada: ["Inscrito", "verde"], esperando_pago: ["Esperando pago OXXO", "ambar"], pendiente: ["Pago sin terminar", "gris"],
-  procesando: ["Procesando", "azul"], error: ["Pagado con error", "rojo"], cancelada: ["Cancelada", "gris"], expirada: ["Expirada", "gris"],
+const estado = (s) => {
+  if (s.estado === "esperando_pago") return s.metodo === "transferencia" ? ["Esperando transferencia", "ambar"] : ["Esperando pago OXXO", "ambar"];
+  return ({ pagada: ["Inscrito", "verde"], pendiente: ["Pago sin terminar", "gris"], procesando: ["Procesando", "azul"],
+    error: ["Pagado con error", "rojo"], cancelada: ["Cancelada", "gris"], expirada: ["Expirada", "gris"] })[s.estado] || [s.estado, "gris"];
 };
-const FILTROS = [["activas", "Inscritos y por pagar"], ["pagada", "Inscritos"], ["esperando_pago", "Esperando OXXO"], ["error", "Con error"], ["todas", "Todas"]];
+const FILTROS = [["activas", "Inscritos y por pagar"], ["transferencia", "Esperando transferencia"], ["pagada", "Inscritos"], ["error", "Con error"], ["todas", "Todas"]];
 const METODO = { tarjeta: "Tarjeta", oxxo: "OXXO", efectivo: "Efectivo", transferencia: "Transferencia", otro: "Otro" };
+const folio = (s) => s.id.slice(0, 8).toUpperCase();
+const servicioDe = (s) => (s.tipo === "particular" ? `1 a 1 · ${s.clases} clase(s)` : `${s.grupo?.curso?.nombre ?? ""} · ${s.grupo?.nombre ?? ""}`);
 
 async function errorDeFuncion(error) {
   try { const j = await error.context.json(); return j?.error || error.message; } catch { return error.message; }
 }
-async function invocar(body) {
-  const { data, error } = await supabase.functions.invoke("inscripcion", { body });
+async function invocar(fn, body) {
+  const { data, error } = await supabase.functions.invoke(fn, { body });
   if (error) throw new Error(await errorDeFuncion(error));
   if (data?.error) throw new Error(data.error);
   return data;
@@ -25,7 +29,7 @@ const waAlumno = (tel) => (tel.length === 10 ? "52" + tel : tel);
 async function cargar(escuela) {
   const [sol, grupos] = await Promise.all([
     q(supabase.from("solicitudes_inscripcion").select("*, grupo:grupos(nombre, curso:cursos(nombre))").eq("escuela", escuela).order("creado", { ascending: false }).limit(500)),
-    q(supabase.from("grupos").select("id, nombre, precio, activo, curso:cursos(nombre)").eq("escuela", escuela).eq("activo", true).order("nombre")),
+    q(supabase.from("grupos").select("id, nombre, precio, activo, tipo, curso:cursos(nombre)").eq("escuela", escuela).eq("activo", true).eq("tipo", "grupal").order("nombre")),
   ]);
   return { sol, grupos };
 }
@@ -35,15 +39,19 @@ export default function Inscripciones() {
   const { data, error, loading, reload } = useLoad(() => cargar(perfil.escuela), [perfil.escuela]);
   const [filtro, setFiltro] = useState("activas");
   const [abierto, setAbierto] = useState(false);
+  const [detalle, setDetalle] = useState(null);
   const [f, setF] = useState({ nombre: "", email: "", telefono: "", grupo_id: "", monto: "", metodo: "transferencia", referencia: "" });
   const [ok, setOk] = useState("");
 
   if (loading && !data) return <Cargando />;
   if (error) return <Fallo msg={error} />;
 
-  const lista = data.sol.filter((s) => filtro === "todas" || (filtro === "activas" ? ["pagada", "esperando_pago", "error", "procesando"].includes(s.estado) : s.estado === filtro));
+  const lista = data.sol.filter((s) => filtro === "todas"
+    || (filtro === "activas" ? ["pagada", "esperando_pago", "error", "procesando"].includes(s.estado)
+      : filtro === "transferencia" ? s.estado === "esperando_pago" && s.metodo === "transferencia" : s.estado === filtro));
   const mes = new Date().toISOString().slice(0, 7);
   const delMes = data.sol.filter((s) => s.estado === "pagada" && (s.pagado || "").startsWith(mes));
+  const porConfirmar = data.sol.filter((s) => s.estado === "esperando_pago" && s.metodo === "transferencia").length;
   const porEnviar = data.sol.filter((s) => s.estado === "pagada" && s.telefono && !s.acceso_enviado).length;
 
   const inscribir = async () => {
@@ -51,35 +59,52 @@ export default function Inscripciones() {
     const tel = f.telefono.replace(/\D/g, "");
     if (!f.grupo_id) throw new Error("Elige el grupo");
     if (tel && tel.length !== 10) throw new Error("El WhatsApp debe tener 10 dígitos");
-    await invocar({ accion: "manual", ...f, telefono: tel, monto: Number(f.monto) });
-    setOk(`${f.nombre} quedó inscrito. Le llegará un correo para crear su contraseña.`);
+    const r = await invocar("inscripcion", { accion: "manual", ...f, telefono: tel, monto: Number(f.monto) });
+    setOk(r.correoEnviado ? `${f.nombre} quedó inscrito y le llegará un correo para crear su contraseña.` : `${f.nombre} quedó inscrito. Mándale su acceso por WhatsApp desde la lista.`);
     setF({ nombre: "", email: "", telefono: "", grupo_id: f.grupo_id, monto: f.monto, metodo: f.metodo, referencia: "" });
     reload();
   };
-  const enviarWhatsApp = async (s) => {
-    const msg = `Hola ${s.nombre.split(" ")[0]}, ¡bienvenido a ${ESCUELA.nombre}! Ya estás inscrito en ${s.grupo?.curso?.nombre ?? ""} · ${s.grupo?.nombre ?? ""}.\n\nTe enviamos un correo a ${s.email} para que crees tu contraseña. Después entra aquí con tu correo:\n${SITIO}/#/entrar/alumnos\n\nSi no ves el correo, revisa spam o respóndenos este mensaje.`;
-    window.open(`https://wa.me/${waAlumno(s.telefono)}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
-    await q(supabase.from("solicitudes_inscripcion").update({ acceso_enviado: new Date().toISOString() }).eq("id", s.id));
+  const confirmar = async (s) => {
+    const ref = window.prompt(`Confirmar transferencia de ${dinero(s.monto)} de ${s.nombre} (folio ${folio(s)}).\nFolio o referencia del banco (opcional):`, "");
+    if (ref === null) return;
+    await invocar("inscripcion", { accion: "confirmar", solicitud_id: s.id, referencia: ref });
     reload();
+  };
+  // Si no se pudo mandar correo, genera una contraseña temporal y la incluye en el mensaje
+  const enviarWhatsApp = async (s) => {
+    const w = window.open("about:blank", "_blank");
+    try {
+      let acceso = `Te enviamos un correo a ${s.email} para que crees tu contraseña. Después entra aquí con tu correo:`;
+      if (!s.correo_enviado && s.alumno_id) {
+        const r = await invocar("crear-usuario", { accion: "reiniciar", id: s.alumno_id });
+        acceso = `Tu acceso a la plataforma:\nCorreo: ${s.email}\nContraseña temporal: ${r.password}\n\nEntra aquí:`;
+      }
+      const msg = `Hola ${s.nombre.split(" ")[0]}, ¡bienvenido a ${ESCUELA.nombre}! Ya estás inscrito en ${servicioDe(s)}.\n\n${acceso}\n${SITIO}/#/entrar/alumnos\n\nCualquier duda, respóndenos este mensaje.`;
+      const url = `https://wa.me/${waAlumno(s.telefono)}?text=${encodeURIComponent(msg)}`;
+      if (w) { w.opener = null; w.location.href = url; } else window.location.href = url;
+      await q(supabase.from("solicitudes_inscripcion").update({ acceso_enviado: new Date().toISOString() }).eq("id", s.id));
+      reload();
+    } catch (e) { if (w) w.close(); throw e; }
   };
   const reenviarCorreo = async (s) => {
     const { error: e } = await supabase.auth.resetPasswordForEmail(s.email, { redirectTo: SITIO + "/" });
     if (e) throw new Error(e.message);
     alert(`Se reenvió el correo de acceso a ${s.email}.`);
   };
-  const reintentar = async (s) => { await invocar({ accion: "reintentar", solicitud_id: s.id }); reload(); };
+  const reintentar = async (s) => { await invocar("inscripcion", { accion: "reintentar", solicitud_id: s.id }); reload(); };
 
   return (
     <>
       <div className="cifras">
         <div className="cifra"><small>Inscritos este mes</small><b>{delMes.length}</b></div>
-        <div className="cifra"><small>Cobrado por inscripciones</small><b>{dinero(delMes.reduce((t, s) => t + Number(s.monto), 0))}</b></div>
-        <div className={"cifra" + (porEnviar ? " alerta" : "")}><small>Accesos por enviar (WhatsApp)</small><b>{porEnviar}</b></div>
+        <div className="cifra"><small>Cobrado este mes</small><b>{dinero(delMes.reduce((t, s) => t + Number(s.monto), 0))}</b></div>
+        <div className={"cifra" + (porConfirmar ? " alerta" : "")}><small>Transferencias por confirmar</small><b>{porConfirmar}</b></div>
+        <div className={"cifra" + (porEnviar ? " alerta" : "")}><small>Accesos por enviar</small><b>{porEnviar}</b></div>
       </div>
 
       <section className="card">
         <div className="fila-titulo">
-          <div><h2>Inscribir manualmente</h2><p className="soft sm" style={{ margin: 0 }}>Para quien pagó en efectivo o por transferencia. Se crea su cuenta, entra al grupo, se registra el pago y le llega el correo de acceso.</p></div>
+          <div><h2>Inscribir manualmente</h2><p className="soft sm" style={{ margin: 0 }}>Para quien pagó en efectivo o transferencia sin pasar por la página. Se crea su cuenta, entra al grupo y se registra el pago.</p></div>
           <button className="btn ghost sm" onClick={() => setAbierto(!abierto)} aria-expanded={abierto}>{abierto ? "Cerrar" : "Abrir formulario"}</button>
         </div>
         {abierto && (
@@ -101,30 +126,44 @@ export default function Inscripciones() {
       </section>
 
       <section className="card">
-        <div className="fila-titulo"><h2>Solicitudes</h2>
+        <div className="fila-titulo"><h2>Contrataciones</h2>
           <select value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Filtro">{FILTROS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></div>
-        {!lista.length ? <Vacio>No hay inscripciones con este filtro.</Vacio> : (
-          <table className="stack"><thead><tr><th>Fecha</th><th>Alumno</th><th>Grupo</th><th className="n">Monto</th><th>Estado</th><th>Acceso</th></tr></thead>
+        {!lista.length ? <Vacio>No hay contrataciones con este filtro.</Vacio> : (
+          <table className="stack"><thead><tr><th>Fecha · folio</th><th>Alumno</th><th>Servicio</th><th className="n">Monto</th><th>Estado</th><th>Acciones</th></tr></thead>
             <tbody>{lista.map((s) => {
-              const [et, tono] = ESTADO[s.estado] || [s.estado, "gris"];
+              const [et, tono] = estado(s);
               return (
                 <tr key={s.id}>
-                  <td>{fechaHora(s.pagado || s.creado)}</td>
-                  <td><b>{s.nombre}</b><br /><span className="soft sm">{s.email}{s.telefono ? ` · ${s.telefono}` : ""}</span></td>
-                  <td>{s.grupo?.curso?.nombre} · {s.grupo?.nombre}</td>
+                  <td>{fechaHora(s.pagado || s.creado)}<br /><code className="sm">{folio(s)}</code></td>
+                  <td><b>{s.nombre}</b>{s.tutor_nombre && <span className="soft sm"> (contrata {s.tutor_nombre})</span>}<br /><span className="soft sm">{s.email}{s.telefono ? ` · ${s.telefono}` : ""}</span></td>
+                  <td>{s.tipo === "particular" && <Badge tono="azul">1 a 1</Badge>} {servicioDe(s)}</td>
                   <td className="n">{dinero(s.monto)}</td>
                   <td><Badge tono={tono}>{et}</Badge>{s.metodo && s.estado === "pagada" && <span className="soft sm"> {METODO[s.metodo] || s.metodo}</span>}
                     {s.estado === "error" && s.error && <p className="error sm" style={{ margin: "4px 0 0" }}>{s.error}</p>}</td>
                   <td className="acciones">
-                    {s.estado === "pagada" && s.telefono && <Accion className={"btn sm " + (s.acceso_enviado ? "ghost" : "ok")} onClick={() => enviarWhatsApp(s)}>{s.acceso_enviado ? "Reenviar WhatsApp" : "Enviar acceso por WhatsApp"}</Accion>}
-                    {s.estado === "pagada" && <Accion className="btn ghost sm" onClick={() => reenviarCorreo(s)}>Reenviar correo</Accion>}
+                    {s.estado === "esperando_pago" && s.metodo === "transferencia" && <Accion className="btn sm ok" onClick={() => confirmar(s)}>Confirmar transferencia</Accion>}
+                    {s.estado === "pagada" && s.telefono && <Accion className={"btn sm " + (s.acceso_enviado ? "ghost" : "ok")} onClick={() => enviarWhatsApp(s)}>{s.acceso_enviado ? "Reenviar acceso" : s.correo_enviado ? "Enviar acceso por WhatsApp" : "Generar contraseña y enviar por WhatsApp"}</Accion>}
+                    {s.estado === "pagada" && s.correo_enviado && <Accion className="btn ghost sm" onClick={() => reenviarCorreo(s)}>Reenviar correo</Accion>}
                     {s.estado === "error" && <Accion className="btn sm" onClick={() => reintentar(s)}>Reintentar</Accion>}
+                    {(s.contrato_texto || s.diagnostico) && <button className="btn ghost sm" onClick={() => setDetalle(detalle?.id === s.id ? null : s)}>{detalle?.id === s.id ? "Ocultar" : "Ver contrato"}</button>}
                   </td>
                 </tr>
               );
             })}</tbody></table>
         )}
       </section>
+
+      {detalle && (
+        <section className="card" id="detalle">
+          <div className="fila-titulo"><h2>{detalle.nombre} · folio {folio(detalle)}</h2><button className="btn ghost sm" onClick={() => setDetalle(null)}>Cerrar</button></div>
+          {detalle.diagnostico && <><h3>Diagnóstico de necesidades</h3><DiagnosticoResumen d={detalle.diagnostico} /></>}
+          {detalle.contrato_texto && <>
+            <h3>Contrato aceptado</h3>
+            <p className="soft sm">Versión {detalle.contrato_version} · aceptado el {fechaHora(detalle.contrato_aceptado)}</p>
+            <pre className="contrato-guardado">{detalle.contrato_texto}</pre>
+          </>}
+        </section>
+      )}
     </>
   );
 }
