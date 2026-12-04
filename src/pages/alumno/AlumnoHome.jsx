@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
 import { supabase, q, urlArchivo } from "../../supabase";
 import { useAuth } from "../../auth";
-import { useLoad, Progress, Cargando, Fallo, Vacio, Badge, fecha, dinero, pct } from "../../ui";
+import { Link } from "react-router-dom";
+import { useLoad, Progress, Cargando, Fallo, Vacio, Badge, Accion, fecha, dinero, pct } from "../../ui";
+import { descargarRecurso } from "../../recursos";
 
 const MB = 1024 * 1024;
 const TIPOS_EXT = { pdf: "application/pdf", mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", ogg: "audio/ogg", webm: "audio/webm" };
@@ -15,7 +17,7 @@ async function cargar(uid) {
     q(supabase.from("grupos")
       .select("id, nombre, activo, curso:cursos(nombre, unidades(id, orden, titulo)), profesor:perfiles!grupos_profesor_id_fkey(nombre), unidades_completadas(unidad_id)")
       .in("id", ids).order("creado")),
-    q(supabase.from("tareas").select("id, grupo_id, titulo, instrucciones, tipo, fecha_limite, puntos, entregas(id, archivo, nombre_archivo, enviado, calificacion, comentario)")
+    q(supabase.from("tareas").select("id, grupo_id, titulo, instrucciones, tipo, fecha_limite, puntos, entregas(id, archivo, nombre_archivo, enviado, calificacion, comentario), recursos(id, titulo, archivo, nombre_archivo)")
       .in("grupo_id", ids).order("fecha_limite", { ascending: true, nullsFirst: false })),
     q(supabase.from("examenes").select("id, grupo_id, titulo, fecha, puntos, calificaciones_examen(puntaje, comentario)")
       .in("grupo_id", ids).order("fecha")),
@@ -42,6 +44,7 @@ export default function AlumnoHome() {
       <div className="cifras">
         <div className="cifra"><small>Cursos activos</small><b>{data.grupos.filter((g) => g.activo).length}</b></div>
         <div className="cifra"><small>Tareas por entregar</small><b>{data.tareas.filter((t) => !t.entregas.length).length}</b></div>
+        <Link to="/alumno/materiales" className="cifra tarjeta"><small>Materiales</small><b>Ver libros →</b></Link>
         <div className={"cifra" + (pendientes.length ? " alerta" : "")}><small>Pagos pendientes</small><b>{pendientes.length}</b></div>
       </div>
       {!data.grupos.length && <Vacio>Todavía no estás inscrito en ningún grupo. Si ya pagaste, avisa a la escuela.</Vacio>}
@@ -113,6 +116,9 @@ function TareaAlumno({ t, grupoId, uid, onCambio }) {
         {estado}
       </div>
       {t.instrucciones && <p className="instr">{t.instrucciones}</p>}
+      {t.recursos?.length > 0 && (
+        <p className="sm material">Material: {t.recursos.map((r, i) => <span key={r.id}>{i > 0 && " · "}<Accion className="link" onClick={() => descargarRecurso(r)}>{r.titulo} (PDF)</Accion></span>)}</p>
+      )}
       {e && <p className="sm">Tu entrega: <VerArchivo ruta={e.archivo} nombre={e.nombre_archivo} /> · {fecha(e.enviado)}</p>}
       {e?.comentario && <p className="comentario">“{e.comentario}”</p>}
       {(!e || e.calificacion == null) && <Subir t={t} grupoId={grupoId} uid={uid} previa={e} onDone={onCambio} />}

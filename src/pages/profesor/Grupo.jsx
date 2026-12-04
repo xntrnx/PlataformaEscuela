@@ -2,12 +2,14 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase, q } from "../../supabase";
 import { useLoad, Progress, Tabs, Cargando, Fallo, Vacio, Accion, Badge, fecha, pct } from "../../ui";
+import { ListaRecursos, SubirRecurso } from "../../recursos";
 
 const cargar = (id) => q(supabase.from("grupos")
   .select(`id, nombre, curso:cursos(nombre, unidades(id, orden, titulo)), unidades_completadas(unidad_id, completada),
            grupo_alumnos(alumno:perfiles(id, nombre)),
            tareas(id, titulo, tipo, fecha_limite, puntos, creado, entregas(id, calificacion)),
-           examenes(id, titulo, fecha, puntos, calificaciones_examen(alumno_id))`)
+           examenes(id, titulo, fecha, puntos, calificaciones_examen(alumno_id)),
+           recursos(id, categoria, titulo, descripcion, archivo, nombre_archivo, tamano, creado, tarea_id)`)
   .eq("id", id).single());
 
 export default function Grupo() {
@@ -27,9 +29,10 @@ export default function Grupo() {
       <h1>{g.nombre}</h1>
       <p className="soft">{g.curso?.nombre} · {alumnos.length} alumnos</p>
       <Progress value={pct(hechas.size, unidades.length)} label="Avance del grupo" />
-      <Tabs active={tab} onChange={setTab} tabs={[["unidades", "Unidades"], ["tareas", "Tareas"], ["examenes", "Exámenes"], ["alumnos", "Alumnos"]]} />
+      <Tabs active={tab} onChange={setTab} tabs={[["unidades", "Unidades"], ["materiales", "Materiales"], ["tareas", "Tareas"], ["examenes", "Exámenes"], ["alumnos", "Alumnos"]]} />
 
       {tab === "unidades" && <Unidades grupoId={g.id} unidades={unidades} hechas={hechas} onCambio={reload} />}
+      {tab === "materiales" && <Materiales g={g} onCambio={reload} />}
       {tab === "tareas" && <Tareas g={g} total={alumnos.length} onCambio={reload} />}
       {tab === "examenes" && <Examenes g={g} total={alumnos.length} onCambio={reload} />}
       {tab === "alumnos" && (
@@ -134,6 +137,28 @@ function Examenes({ g, total, onCambio }) {
                 <td><Link className="btn sm" to={`/profesor/examen/${e.id}`}>Calificar</Link></td></tr>
             ))}</tbody></table>
         )}
+      </section>
+    </>
+  );
+}
+
+function Materiales({ g, onCambio }) {
+  const quitar = async (r) => {
+    if (!window.confirm(`¿Quitar "${r.titulo}"? Los alumnos ya no lo podrán descargar.`)) return;
+    await q(supabase.from("recursos").delete().eq("id", r.id));
+    await supabase.storage.from("recursos").remove([r.archivo]);
+    onCambio();
+  };
+  return (
+    <>
+      <section className="card">
+        <h2>Subir material</h2>
+        <p className="soft sm">Libros, hojas de trabajo y otros PDF. Solo los alumnos de este grupo los pueden ver y descargar.</p>
+        <SubirRecurso grupoId={g.id} tareas={g.tareas} onDone={onCambio} />
+      </section>
+      <section className="card">
+        <h2>Materiales del grupo ({g.recursos.length})</h2>
+        <ListaRecursos recursos={g.recursos} tareas={g.tareas} onBorrar={quitar} vacio="Todavía no has subido materiales a este grupo." />
       </section>
     </>
   );

@@ -295,3 +295,21 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .card.destacada select{width:auto}
 .maestra .eyebrow{font-size:11px}
 @media(max-width:860px){.hero-visual .sello{left:-4px;width:92px;height:92px}.hero-visual .sello b{font-size:24px}}
+/* Método / diferenciadores */
+.pilares{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.pilar{background:var(--verde-2);border:1px solid var(--linea-osc);border-top:3px solid var(--oro);border-radius:3px;padding:22px 20px}
+.pilar h3{margin:6px 0 8px;font-size:21px}.pilar p{color:var(--crema-2);margin:0;font-size:15.5px}.pilar .eyebrow{margin:0}
+@media(max-width:980px){.pilares{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.pilares{grid-template-columns:minmax(0,1fr)}}
+/* Materiales */
+.recursos-grupo h3{margin:18px 0 8px}
+.recursos{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.recursos li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;border:1px solid var(--linea);border-radius:var(--radio);padding:12px 14px;background:var(--superficie)}
+.recursos li:hover{border-color:var(--tinta-3)}
+.pdf-icono{width:30px;height:38px}
+.recurso-info b{display:block}.recurso-info p{margin:2px 0 0}
+@media(max-width:600px){.recursos li{grid-template-columns:auto minmax(0,1fr)}.recursos li .acciones{grid-column:1/-1}}
+.buscador{max-width:420px;margin-bottom:16px}
+.material{margin:6px 0 0}.material .link{font-weight:600}
+.cifra.tarjeta b{font-size:clamp(18px,2.2vw,22px)}
+.pilar p.eyebrow{font-size:11px;color:var(--oro-2)}

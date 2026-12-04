@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../auth";
-import { ESCUELA, NIVELES, ESPECIALES, waLink } from "../../escuela";
+import { ESCUELA, NIVELES, ESPECIALES, DIFERENCIADORES, waLink } from "../../escuela";
 import { INICIO, LOGO } from "../../rutas";
 
 // Con HashRouter los anclas "#seccion" cambiarían de ruta; por eso se hace scroll con JS
@@ -21,7 +21,7 @@ export function Cabecera() {
         <button className="menu-boton" aria-expanded={abierto} aria-controls="menu-principal" onClick={() => setAbierto(!abierto)}>{abierto ? "Cerrar" : "Menú"}</button>
         <nav id="menu-principal" className={"menu" + (abierto ? " abierto" : "")} aria-label="Principal">
           <a href="#cursos" onClick={(e) => { cerrar(); irA("cursos")(e); }}>Cursos</a>
-          <a href="#maestra" onClick={(e) => { cerrar(); irA("maestra")(e); }}>La maestra</a>
+          <a href="#metodo" onClick={(e) => { cerrar(); irA("metodo")(e); }}>Método</a>
           {sesion && perfil ? (
             <Link to={INICIO[perfil.rol]} onClick={cerrar}>Mi plataforma</Link>
           ) : (
@@ -42,7 +42,7 @@ export function PieSitio() {
   return (
     <footer className="pie-sitio">
       <div className="envoltura">
-        <span>© {new Date().getFullYear()} {ESCUELA.nombre} · {ESCUELA.maestra.nombre}</span>
+        <span>© {new Date().getFullYear()} {ESCUELA.nombre}</span>
         <nav aria-label="Pie de página">
           <a href={waLink("Hola, quiero información de los cursos de inglés")} target="_blank" rel="noopener noreferrer">WhatsApp</a>
           {ESCUELA.instagram && <a href={ESCUELA.instagram} target="_blank" rel="noopener noreferrer">Instagram</a>}
@@ -62,7 +62,7 @@ export default function Portada() {
       <main>
         <section className="envoltura hero">
           <div>
-            <p className="eyebrow">{ESCUELA.lema} · {ESCUELA.maestra.nombre}</p>
+            <p className="eyebrow">{ESCUELA.lema}</p>
             <h1>Aprende inglés con un plan <em>hecho para tu nivel</em></h1>
             <p className="lede">Antes de recomendarte un curso, hacemos un diagnóstico. Así empiezas justo donde estás y avanzas módulo por módulo, con seguimiento real de tu progreso.</p>
             <div className="hero-acciones">
@@ -91,7 +91,7 @@ export default function Portada() {
             <div className="pasos">
               <div className="paso"><h3>Haz el test</h3><p>Gramática, vocabulario y lectura en 14 preguntas. Te toma unos 5 minutos.</p></div>
               <div className="paso"><h3>Recibe tu recomendación</h3><p>Ves tu nivel al instante y el curso que corresponde a tu puntaje. Nos escribes por WhatsApp para inscribirte.</p></div>
-              <div className="paso"><h3>Aprende con seguimiento</h3><p>En la plataforma ves tu progreso por unidades, entregas tus tareas en PDF o audio y consultas tus calificaciones.</p></div>
+              <div className="paso"><h3>Aprende con seguimiento</h3><p>En la plataforma ves tu progreso por unidades, descargas tus libros y hojas de trabajo, entregas tus tareas y consultas tus calificaciones.</p></div>
             </div>
           </div>
         </section>
@@ -117,15 +117,21 @@ export default function Portada() {
           </div>
         </section>
 
-        <section className="banda" id="maestra">
-          <div className="envoltura maestra">
-            <img src={LOGO} alt={`Logotipo de ${ESCUELA.maestra.nombre}`} width="340" height="340" />
-            <div>
-              <p className="eyebrow">{ESCUELA.maestra.rol}</p>
-              <h2 style={{ fontSize: "clamp(28px,3.6vw,40px)" }}>{ESCUELA.maestra.nombre}</h2>
-              <p>{ESCUELA.maestra.texto}</p>
-              <p>Diseña y dirige los programas detrás de tu resultado: cada curso responde a un nivel y a un objetivo específico.</p>
-              <a className="btn ghost" href={waLink("Hola, quiero saber más de los cursos")} target="_blank" rel="noopener noreferrer" style={{ marginTop: 10 }}>Escríbele por WhatsApp →</a>
+        <section className="banda" id="metodo">
+          <div className="envoltura">
+            <div className="titulo-banda">
+              <p className="eyebrow">Método</p>
+              <h2>No adivinamos tu nivel: lo medimos. Y tú ves cómo avanzas.</h2>
+              <p style={{ color: "var(--crema-2)" }}>La mayoría de los cursos te venden un paquete y después ven qué tal hablas. Aquí es al revés: primero diagnóstico, luego un plan por módulos y, en cada paso, evidencia de tu avance.</p>
+            </div>
+            <div className="pilares">
+              {DIFERENCIADORES.map((d) => (
+                <article className="pilar" key={d.titulo}>
+                  <p className="eyebrow">{d.tag}</p>
+                  <h3>{d.titulo}</h3>
+                  <p>{d.texto}</p>
+                </article>
+              ))}
             </div>
           </div>
         </section>
@@ -134,8 +140,8 @@ export default function Portada() {
           <div className="envoltura">
             <div className="titulo-banda"><p className="eyebrow">Plataforma</p><h2>¿Ya eres parte de la escuela?</h2><p>Entra con el usuario que te dio la escuela.</p></div>
             <div className="portal">
-              <Link to="/entrar/alumnos"><h3>Alumnos</h3><p>Tu progreso, tus tareas y tus calificaciones.</p><span>Entrar →</span></Link>
-              <Link to="/entrar/profesores"><h3>Profesores</h3><p>Tus grupos, tareas por calificar y exámenes.</p><span>Entrar →</span></Link>
+              <Link to="/entrar/alumnos"><h3>Alumnos</h3><p>Tu progreso, tus materiales, tus tareas y tus calificaciones.</p><span>Entrar →</span></Link>
+              <Link to="/entrar/profesores"><h3>Profesores</h3><p>Tus grupos, materiales, tareas por calificar y exámenes.</p><span>Entrar →</span></Link>
               <Link to="/entrar/administracion"><h3>Administración</h3><p>Prospectos, pagos, usuarios y grupos.</p><span>Entrar →</span></Link>
             </div>
           </div>

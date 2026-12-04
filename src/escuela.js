@@ -9,11 +9,6 @@ export const ESCUELA = {
   correo: env.VITE_CORREO_CONTACTO || "",
   instagram: env.VITE_INSTAGRAM || "",               // URL completa, opcional
   lema: "Inglés a tu medida",
-  maestra: {
-    nombre: "Mtra. Beatriz Mendoza",
-    rol: "Diseño de estrategias pedagógicas",
-    texto: "Profesional de la enseñanza del inglés como segunda lengua, con amplia experiencia diseñando planificaciones con las herramientas pedagógicas que los alumnos realmente necesitan, con un enfoque personalizado que entiende tus metas.",
-  },
 };
 
 export const waLink = (texto) => `https://wa.me/${ESCUELA.whatsapp}?text=${encodeURIComponent(texto)}`;
@@ -28,4 +23,13 @@ export const NIVELES = [
 export const ESPECIALES = [
   { tag: "Business English", titulo: "Inglés para el entorno profesional", texto: "Comunicación corporativa: correos, juntas, negociaciones y presentaciones en inglés. Precio y horario se acuerdan según tu objetivo y nivel." },
   { tag: "Clases particulares", titulo: "Clases personalizadas 1 a 1", texto: "Acompañamiento totalmente individual, diseñado alrededor de tu objetivo. Precio y horario se pactan según tu disponibilidad y la meta a alcanzar." },
+];
+
+// Lo que distingue a la escuela. Se basa en lo que de verdad ofrece: diagnóstico antes de inscribirte,
+// módulos mensuales, práctica oral evaluada y seguimiento visible en la plataforma.
+export const DIFERENCIADORES = [
+  { tag: "01 · Diagnóstico primero", titulo: "Empiezas en tu nivel real", texto: "Antes de inscribirte haces un test de ubicación. El curso que te recomendamos sale de tu puntaje, no de lo que haya disponible." },
+  { tag: "02 · Hablar, no solo entender", titulo: "Tu voz también se evalúa", texto: "Muchas tareas se entregan en audio. Tu docente escucha cómo hablas y te devuelve una calificación con comentarios concretos." },
+  { tag: "03 · Avance visible", titulo: "Sabes exactamente dónde vas", texto: "En la plataforma ves qué unidades llevas, tus calificaciones y lo que falta. Nada de terminar el mes sin saber si avanzaste." },
+  { tag: "04 · Compromiso mes a mes", titulo: "Módulos de un mes", texto: "Cada nivel se divide en 4 módulos mensuales. Avanzas paso a paso, con metas cortas y claras, sin amarrarte a un año completo." },
 ];
