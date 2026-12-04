@@ -6,6 +6,7 @@ import Portada from "./pages/publico/Portada";
 import Diagnostico from "./pages/publico/Diagnostico";
 import Login from "./pages/Login";
 import AlumnoHome from "./pages/alumno/AlumnoHome";
+import Materiales from "./pages/alumno/Materiales";
 import ProfesorHome from "./pages/profesor/ProfesorHome";
 import Grupo from "./pages/profesor/Grupo";
 import Entregas from "./pages/profesor/Entregas";
@@ -29,7 +30,7 @@ const I = {
 const Icono = ({ n }) => <svg viewBox="0 0 24 24" aria-hidden="true">{I[n]}</svg>;
 
 const MENU = {
-  alumno: [["Mi aprendizaje", [["/alumno", "Mis cursos", "libro"]]]],
+  alumno: [["Mi aprendizaje", [["/alumno", "Mis cursos", "curso"], ["/alumno/materiales", "Materiales", "libro"]]]],
   profesor: [["Docencia", [["/profesor", "Mis grupos", "grupo"]]]],
   admin: [
     ["Ventas", [["/admin/prospectos", "Prospectos", "embudo"], ["/admin/pagos", "Pagos", "pago"]]],
@@ -59,7 +60,7 @@ function Shell({ children }) {
             <div key={grupo}>
               <div className="nav-grupo">{grupo}</div>
               {items.map(([to, t, ic]) => (
-                <NavLink key={to} to={to} end={to === "/profesor"} className={({ isActive }) => (isActive ? "activo" : "")}><Icono n={ic} />{t}</NavLink>
+                <NavLink key={to} to={to} end={to === "/profesor" || to === "/alumno"} className={({ isActive }) => (isActive ? "activo" : "")}><Icono n={ic} />{t}</NavLink>
               ))}
             </div>
           ))}
@@ -96,6 +97,7 @@ function Rutas() {
       <Route path="/entrar" element={<Login />} />
       <Route path="/entrar/:rol" element={<Login />} />
       <Route path="/alumno" element={<Privado roles={["alumno"]}><AlumnoHome /></Privado>} />
+      <Route path="/alumno/materiales" element={<Privado roles={["alumno"]}><Materiales /></Privado>} />
       <Route path="/profesor" element={<Privado roles={["profesor", "admin"]}><ProfesorHome /></Privado>} />
       <Route path="/profesor/grupo/:id" element={<Privado roles={["profesor", "admin"]}><Grupo /></Privado>} />
       <Route path="/profesor/tarea/:id" element={<Privado roles={["profesor", "admin"]}><Entregas /></Privado>} />

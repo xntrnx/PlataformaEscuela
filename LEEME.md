@@ -2,12 +2,12 @@
 
 ## Qué hay en el dominio
 
-- `englishwithbeatriz.com/` → portada de la escuela: menú con Cursos, La maestra, **Alumnos, Profesores y Administración**, y el botón grande **Conoce tu nivel de inglés**.
+- `englishwithbeatriz.com/` → portada de la escuela: menú con Cursos, Método, **Alumnos, Profesores y Administración**, y el botón grande **Conoce tu nivel de inglés**.
 - `#/diagnostico` → test de ubicación (14 preguntas del sitio original), resultado con medidor y curso recomendado, y botón de WhatsApp con el código de seguimiento. Registra de forma anónima en `eventos`.
 - `#/entrar/alumnos`, `#/entrar/profesores`, `#/entrar/administracion` → inicio de sesión.
 - Para medir campañas, comparte `englishwithbeatriz.com/?src=fb-enero#/diagnostico`.
 
-Contenido de la portada (cursos, maestra, contacto): `src/escuela.js`. Colores y tipografía: `src/styles.css`.
+Contenido de la portada (cursos, diferenciadores del método, contacto): `src/escuela.js`. Colores y tipografía: `src/styles.css`.
 
 ### Conectar el dominio
 1. En el repo que hoy sirve englishwithbeatriz.com (por ejemplo `Ingl-sconBety`): Settings > Pages > Custom domain → quítalo.
@@ -23,6 +23,7 @@ App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagn�
 ## Qué hace cada área
 
 **Alumnos**
+- Materiales: descargar los PDF que publica su profesor, ordenados por curso y tipo.
 - Una tarjeta por curso con barra de progreso (unidades completadas / unidades del curso) y la unidad en la que van.
 - Tareas con estado (pendiente, vencida, entregada, calificada) y botón para subir PDF o audio (máx. 25 MB).
   Los audios grabados en Bookaroo se exportan y se suben aquí. Pueden reemplazar el archivo mientras no esté calificado.
@@ -30,6 +31,7 @@ App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagn�
 - Sus pagos pendientes.
 
 **Profesores**
+- Materiales: subir libros, hojas de trabajo y otros PDF a cada grupo (máx. 50 MB), opcionalmente ligados a una tarea.
 - Sus grupos con avance y entregas por calificar.
 - Por grupo: marcar unidades terminadas, asignar tareas (audio, PDF o ambos, fecha y puntos), crear exámenes.
 - Calificar entregas: escuchar el audio o abrir el PDF ahí mismo, poner calificación y comentario.
@@ -45,7 +47,7 @@ App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagn�
 ## Puesta en marcha
 
 1. **Base de datos.** En Supabase > SQL Editor corre, en este orden:
-   `supabase/schema.sql`, `schema_v2.sql`, `schema_v3_aviso.sql`, `schema_v4_test.sql` y `schema_v5_seguridad.sql` (en el proyecto actual ya están todos aplicados).
+   `supabase/schema.sql`, `schema_v2.sql`, `schema_v3_aviso.sql`, `schema_v4_test.sql` `schema_v5_seguridad.sql` y `schema_v6_recursos.sql` (en el proyecto actual ya están todos aplicados).
    Se puede volver a correr sin romper nada.
 2. **Tu usuario admin.** Authentication > Users > Add user (con tu correo). Luego en SQL Editor:
    ```sql
