@@ -1,11 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
 
-const url = import.meta.env.VITE_SUPABASE_URL;
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+// Valores públicos del proyecto de English with Beatriz. La clave "publishable" está hecha para ir
+// en el navegador: lo que protege los datos son las reglas de acceso (RLS) de la base.
+// Si defines VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY en el .env o en los secretos del repo, esos ganan.
+const url = import.meta.env.VITE_SUPABASE_URL || "https://dotbjwmucsozsoctvzpu.supabase.co";
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_HrR7ISSGqWj_9wN14JgZow_-M_YDn4R";
 
 export const configurado = Boolean(url && key);
 export const supabase = configurado ? createClient(url, key) : null;
-export const ESCUELA_NOMBRE = import.meta.env.VITE_ESCUELA_NOMBRE || "Plataforma escolar";
+export const ESCUELA_NOMBRE = import.meta.env.VITE_ESCUELA_NOMBRE || "English with Beatriz";
 
 // Lanza el error de Supabase para que lo atrape quien llama
 export async function q(promesa) {
