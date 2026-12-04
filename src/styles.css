@@ -332,3 +332,56 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 td.acciones{display:table-cell}td.acciones>*{margin:3px 6px 3px 0}
 .fila-titulo select{width:auto}
 @media(max-width:600px){.stack td.acciones{display:flow-root}}
+/* Embudo de contratación */
+.pasos-embudo{list-style:none;display:flex;gap:6px;flex-wrap:wrap;padding:0;margin:0 0 26px;counter-reset:pe}
+.pasos-embudo li{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--crema-2);border:1px solid var(--linea-osc);border-radius:999px;padding:5px 11px;opacity:.7}
+.pasos-embudo li::before{counter-increment:pe;content:counter(pe) ". "}
+.pasos-embudo li.hecho{opacity:1;border-color:var(--crema-2)}.pasos-embudo li.actual{opacity:1;background:var(--oro);color:var(--tinta);border-color:var(--oro)}
+.embudo-h1{font-size:clamp(30px,5vw,44px)!important;margin:12px 0 12px!important}
+.servicios{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}
+.servicio{display:grid;gap:10px;align-content:start;text-align:left;background:var(--verde-2);color:var(--crema);border:1.5px solid var(--linea-osc);border-radius:6px;padding:22px;cursor:pointer;font:16px/1.5 var(--sans)}
+.servicio:hover{border-color:var(--crema-2)}.servicio.si{border-color:var(--oro);background:rgba(211,161,58,.12)}
+.servicio .eyebrow{margin:0}.servicio b{font:500 30px/1.1 var(--serif)}.servicio b small{font:400 14px var(--sans);color:var(--crema-2)}
+.servicio>span:not(.eyebrow){color:var(--crema-2)}.servicio .servicio-cta{color:var(--oro-2)!important;font-weight:600}
+.paquetes{grid-template-columns:repeat(4,minmax(0,1fr))}.paquetes .servicio{text-align:center;justify-items:center}
+@media(max-width:700px){.servicios{grid-template-columns:minmax(0,1fr)}.paquetes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.incluye{columns:2;gap:24px;color:var(--crema-2);padding-left:18px;margin:0 0 20px}.incluye li{margin-bottom:6px;break-inside:avoid}
+@media(max-width:600px){.incluye{columns:1}}
+.pregunta{border-top:1px solid var(--linea-osc);padding:20px 0 6px}
+.pregunta h3{margin:0 0 12px;font-size:20px}.pregunta h3 small{font:400 14px var(--sans);color:var(--crema-2)}
+.pregunta label{margin-top:12px;color:var(--crema)}
+.diagnostico textarea,.diagnostico input,.diagnostico select{background:var(--verde-2);color:var(--crema);border-color:var(--linea-osc)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.chip{min-height:40px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--linea-osc);background:transparent;color:var(--crema);font:500 14.5px var(--sans);cursor:pointer}
+.chip:hover{border-color:var(--crema-2)}.chip.si{background:var(--oro);border-color:var(--oro);color:var(--tinta)}
+.chip.num{min-width:44px;padding:8px 0}
+.escala{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 0}.escala>div{display:flex;gap:6px}
+.contrato-caja{max-height:48vh;overflow-y:auto;background:var(--papel);color:var(--tinta);border-radius:4px;padding:6px 22px 16px;margin:16px 0 10px;font-size:14.5px}
+.contrato-caja h3{color:var(--tinta)!important;font-size:16px;margin:16px 0 6px}.contrato-caja p{margin:0 0 8px;color:var(--tinta-2)}
+.contrato-imprimible{display:none}
+.resumen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 6px}
+.resumen>div{background:var(--verde-2);border-radius:4px;padding:14px 16px;display:grid;gap:2px}
+.resumen small{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--crema-2)}
+.resumen b{font:500 18px var(--serif)}.resumen .total{font-size:28px;color:var(--oro-2)}.resumen span{color:var(--crema-2);font-size:14px;overflow-wrap:anywhere}
+@media(max-width:700px){.resumen{grid-template-columns:minmax(0,1fr)}}
+.banco{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:10px 0 0}.banco dt{color:var(--crema-2)}.banco dd{margin:0}
+.test code{background:var(--verde);color:var(--oro-2)}
+@media print{
+  body *{visibility:hidden}
+  .contrato-imprimible,.contrato-imprimible *{visibility:visible}
+  .contrato-imprimible{display:block;position:absolute;left:0;top:0;width:100%;color:#000;background:#fff;font:11pt/1.5 Georgia,serif;padding:0 8mm}
+  .contrato-imprimible h1{font-size:16pt;color:#000}.contrato-imprimible h3{font-size:12pt;color:#000;margin:12pt 0 4pt}.contrato-imprimible p{color:#000;margin:0 0 6pt}
+}
+/* Diagnóstico y contrato en paneles */
+.diag-resumen dl{display:grid;gap:0;margin:0 0 14px}
+.diag-resumen dl>div{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--linea)}
+.diag-resumen dt{color:var(--tinta-2);font-size:14px}.diag-resumen dd{margin:0}
+@media(max-width:600px){.diag-resumen dl>div{grid-template-columns:minmax(0,1fr);gap:2px}}
+.autoeval{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px 18px;margin-bottom:12px}
+.autoeval>div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.puntos{display:flex;gap:3px}.puntos i{width:14px;height:14px;border-radius:3px;background:var(--papel-2);border:1px solid var(--linea)}.puntos i.on{background:var(--oro);border-color:var(--oro)}
+.diag-resumen h4{margin:10px 0 6px;font:600 14px var(--sans)}
+.diag-resumen blockquote{margin:0;background:var(--papel);border-left:3px solid var(--oro);padding:10px 14px;white-space:pre-wrap;font-style:italic}
+.contrato-guardado{white-space:pre-wrap;font:13.5px/1.6 var(--sans);background:var(--papel);border:1px solid var(--linea);border-radius:4px;padding:14px 16px;max-height:420px;overflow:auto}
+.plan-clases{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.plan-clases b{font:500 28px var(--serif)}

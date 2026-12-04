@@ -99,7 +99,7 @@ export default function Portada() {
         <section className="banda clara" id="cursos">
           <div className="envoltura">
             <div className="titulo-banda"><p className="eyebrow">Cursos</p><h2>Cuatro niveles, cada uno en 4 módulos de un mes</h2>
-              <p>Empiezas en el nivel que indica tu test y avanzas un módulo a la vez.</p></div>
+              <p>Empiezas en el nivel que indica tu test y avanzas un módulo a la vez. Cada módulo-mes cuesta <b>$1,500 MXN</b>; clases particulares 1 a 1, <b>$700 MXN</b> por clase.</p></div>
             <div className="niveles">
               {NIVELES.map((n) => (
                 <article className="nivel" key={n.nombre}>
@@ -111,7 +111,8 @@ export default function Portada() {
             </div>
             <div className="especiales">
               {ESPECIALES.map((e) => (
-                <article className="especial" key={e.tag}><p className="eyebrow">{e.tag}</p><h3>{e.titulo}</h3><p>{e.texto}</p></article>
+                <article className="especial" key={e.tag}><p className="eyebrow">{e.tag}</p><h3>{e.titulo}</h3><p>{e.texto}</p>
+                  <Link to="/contratar?servicio=particular" className="btn sm" style={{ marginTop: 14 }}>Quiero clases 1 a 1</Link></article>
               ))}
             </div>
           </div>
@@ -151,7 +152,7 @@ export default function Portada() {
           <p className="eyebrow">Empieza hoy</p>
           <h2>¿En qué nivel de inglés <em>estás realmente?</em></h2>
           <p>Descúbrelo en 5 minutos y recibe una recomendación de curso a tu medida.</p>
-          <div className="hero-acciones"><Link to="/diagnostico" className="btn xl">Conoce tu nivel de inglés →</Link><Link to="/inscripcion" className="btn ghost">Ya sé mi nivel: inscribirme</Link></div>
+          <div className="hero-acciones"><Link to="/diagnostico" className="btn xl">Conoce tu nivel de inglés →</Link><Link to="/contratar" className="btn ghost">Ya sé mi nivel: contratar</Link></div>
         </section>
       </main>
       <PieSitio />

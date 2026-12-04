@@ -21,9 +21,19 @@ export const NIVELES = [
 ];
 
 export const ESPECIALES = [
-  { tag: "Business English", titulo: "Inglés para el entorno profesional", texto: "Comunicación corporativa: correos, juntas, negociaciones y presentaciones en inglés. Precio y horario se acuerdan según tu objetivo y nivel." },
-  { tag: "Clases particulares", titulo: "Clases personalizadas 1 a 1", texto: "Acompañamiento totalmente individual, diseñado alrededor de tu objetivo. Precio y horario se pactan según tu disponibilidad y la meta a alcanzar." },
+  { tag: "Clases particulares 1 a 1 · $700 por clase", titulo: "Un plan diseñado solo para ti", texto: "Antes de empezar contestas un diagnóstico a fondo de tus objetivos y necesidades. Con eso, un profesor altamente capacitado diseña tu estrategia pedagógica y trabaja contigo uno a uno." },
+  { tag: "Business English", titulo: "Inglés para el entorno profesional", texto: "Correos, juntas, negociaciones y presentaciones en inglés. Puedes tomarlo como clases particulares enfocadas en tu industria y tus situaciones reales." },
 ];
+
+// Precios que se muestran mientras cargan los reales de la base (tabla tarifas)
+export const TARIFAS_POR_DEFECTO = { modulo: 1500, clase_particular: 700 };
+
+// Datos para pago por transferencia (se muestran al reservar). Llénalos en el .env o en los secretos del repo.
+export const TRANSFERENCIA = {
+  banco: env.VITE_BANCO || "",
+  titular: env.VITE_TITULAR || "",
+  clabe: env.VITE_CLABE || "",
+};
 
 // Lo que distingue a la escuela. Se basa en lo que de verdad ofrece: diagnóstico antes de inscribirte,
 // módulos mensuales, práctica oral evaluada y seguimiento visible en la plataforma.

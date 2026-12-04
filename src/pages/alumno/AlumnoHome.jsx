@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { supabase, q, urlArchivo } from "../../supabase";
 import { useAuth } from "../../auth";
 import { Link } from "react-router-dom";
-import { useLoad, Progress, Cargando, Fallo, Vacio, Badge, Accion, fecha, dinero, pct } from "../../ui";
+import { useLoad, Progress, Cargando, Fallo, Vacio, Badge, Accion, fecha, dinero, pct, uno } from "../../ui";
 import { descargarRecurso } from "../../recursos";
 
 const MB = 1024 * 1024;
@@ -15,7 +15,7 @@ async function cargar(uid) {
   if (!ids.length) return { grupos: [], tareas: [], examenes: [], pagos: await pagosDe(uid) };
   const [grupos, tareas, examenes, pagos] = await Promise.all([
     q(supabase.from("grupos")
-      .select("id, nombre, activo, curso:cursos(nombre, unidades(id, orden, titulo)), profesor:perfiles!grupos_profesor_id_fkey(nombre), unidades_completadas(unidad_id)")
+      .select("id, nombre, activo, tipo, planes_particulares(clases_contratadas, clases_impartidas, estrategia), curso:cursos(nombre, unidades(id, orden, titulo)), profesor:perfiles!grupos_profesor_id_fkey(nombre), unidades_completadas(unidad_id)")
       .in("id", ids).order("creado")),
     q(supabase.from("tareas").select("id, grupo_id, titulo, instrucciones, tipo, fecha_limite, puntos, entregas(id, archivo, nombre_archivo, enviado, calificacion, comentario), recursos(id, titulo, archivo, nombre_archivo)")
       .in("grupo_id", ids).order("fecha_limite", { ascending: true, nullsFirst: false })),
@@ -86,8 +86,18 @@ function Curso({ g, uid, tareas, examenes, onCambio }) {
         <div><h2>{g.curso?.nombre}</h2><p className="soft">{g.nombre}{g.profesor ? " · " + g.profesor.nombre : ""}</p></div>
         {promedio && <div className="promedio"><b>{promedio}</b><small>promedio</small></div>}
       </div>
-      <Progress value={avance} label={"Progreso de " + (g.curso?.nombre || "curso")} />
-      <p className="soft sm">{unidades.length ? (siguiente ? `Vas en: ${siguiente.titulo}` : "Completaste todas las unidades") : "El curso aún no tiene unidades."}</p>
+      {g.tipo === "particular" ? (() => {
+        const plan = uno(g.planes_particulares);
+        return plan ? (<>
+          <Progress value={pct(plan.clases_impartidas, plan.clases_contratadas)} label="Clases tomadas" />
+          <p className="soft sm">{plan.clases_impartidas} de {plan.clases_contratadas} clases tomadas · te quedan {plan.clases_contratadas - plan.clases_impartidas}</p>
+          <h3>Tu estrategia personalizada</h3>
+          {plan.estrategia ? <p className="instr">{plan.estrategia}</p> : <p className="soft">Tu profesor está diseñando tu estrategia con base en tu diagnóstico. La verás aquí muy pronto.</p>}
+        </>) : null;
+      })() : (<>
+        <Progress value={avance} label={"Progreso de " + (g.curso?.nombre || "curso")} />
+        <p className="soft sm">{unidades.length ? (siguiente ? `Vas en: ${siguiente.titulo}` : "Completaste todas las unidades") : "El curso aún no tiene unidades."}</p>
+      </>)}
 
       <h3>Tareas</h3>
       {!tareas.length ? <Vacio>Sin tareas por ahora.</Vacio> : (

@@ -30,6 +30,9 @@ jobs:
           VITE_WHATSAPP: ${{ secrets.VITE_WHATSAPP }}
           VITE_CORREO_CONTACTO: ${{ secrets.VITE_CORREO_CONTACTO }}
           VITE_INSTAGRAM: ${{ secrets.VITE_INSTAGRAM }}
+          VITE_BANCO: ${{ secrets.VITE_BANCO }}
+          VITE_TITULAR: ${{ secrets.VITE_TITULAR }}
+          VITE_CLABE: ${{ secrets.VITE_CLABE }}
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
   deploy:

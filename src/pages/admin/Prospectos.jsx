@@ -29,17 +29,18 @@ export default function Prospectos() {
   if (error) return <Fallo msg={error} />;
 
   const { ev, insc } = data;
-  const pasos = { inicio: new Set(), termino: new Set(), whatsapp: new Set() };
+  const pasos = { inicio: new Set(), termino: new Set(), whatsapp: new Set(), contratar: new Set() };
   const info = {};
-  ev.forEach((e) => { pasos[e.paso]?.add(e.sesion); if (e.paso !== "inicio") info[e.sesion] = { ...info[e.sesion], ...e }; });
-  const todas = new Set([...pasos.inicio, ...pasos.termino, ...pasos.whatsapp]);
+  ev.forEach((e) => { pasos[e.paso]?.add(e.sesion); if (e.paso !== "inicio") info[e.sesion] = { ...info[e.sesion], ...Object.fromEntries(Object.entries(e).filter(([, v]) => v != null)) }; });
+  const todas = new Set([...pasos.inicio, ...pasos.termino, ...pasos.whatsapp, ...pasos.contratar]);
+  const interesados = new Set([...pasos.contratar, ...pasos.whatsapp]);
   const inscritos = [...todas].filter((s) => insc.has(s)).length;
-  const embudo = [["Empezaron", todas.size], ["Terminaron", pasos.termino.size], ["Escribieron por WhatsApp", pasos.whatsapp.size], ["Se inscribieron", inscritos]];
+  const embudo = [["Empezaron", todas.size], ["Terminaron", pasos.termino.size], ["Empezaron a contratar o escribieron", interesados.size], ["Se inscribieron", inscritos]];
 
   const origen = {};
-  ev.forEach((e) => { const o = (origen[e.origen] ||= { s: new Set(), w: new Set() }); o.s.add(e.sesion); if (e.paso === "whatsapp") o.w.add(e.sesion); });
+  ev.forEach((e) => { const o = (origen[e.origen] ||= { s: new Set(), w: new Set() }); o.s.add(e.sesion); if (e.paso === "whatsapp" || e.paso === "contratar") o.w.add(e.sesion); });
   const filasOrigen = Object.entries(origen).map(([k, o]) => ({ k, s: o.s.size, w: o.w.size, i: [...o.s].filter((x) => insc.has(x)).length })).sort((a, b) => b.s - a.s);
-  const leads = [...pasos.whatsapp].map((s) => info[s]).filter(Boolean).sort((a, b) => b.creado.localeCompare(a.creado));
+  const leads = [...interesados].map((s) => info[s]).filter(Boolean).sort((a, b) => b.creado.localeCompare(a.creado));
 
   const marcar = async (s, on) => {
     if (on) await q(supabase.from("inscripciones").delete().eq("sesion", s));
@@ -80,14 +81,14 @@ export default function Prospectos() {
       <section className="card">
         <h2>Por origen</h2>
         {!filasOrigen.length ? <Vacio>Sin datos en este periodo.</Vacio> : (
-          <table className="stack"><thead><tr><th>Origen</th><th className="n">Empezaron</th><th className="n">WhatsApp</th><th className="n">Inscritos</th><th className="n">Conversión</th></tr></thead>
+          <table className="stack"><thead><tr><th>Origen</th><th className="n">Empezaron</th><th className="n">Contratar/WA</th><th className="n">Inscritos</th><th className="n">Conversión</th></tr></thead>
             <tbody>{filasOrigen.map((r) => <tr key={r.k}><td>{r.k}</td><td className="n">{r.s}</td><td className="n">{r.w}</td><td className="n">{r.i}</td><td className="n">{pct(r.i, r.s)}%</td></tr>)}</tbody></table>
         )}
       </section>
 
       <section className="card">
-        <h2>Últimos que escribieron</h2>
-        {!leads.length ? <Vacio>Nadie ha escrito por WhatsApp en este periodo.</Vacio> : (
+        <h2>Últimos interesados</h2>
+        {!leads.length ? <Vacio>Nadie ha empezado a contratar en este periodo.</Vacio> : (
           <table className="stack"><thead><tr><th>Fecha</th><th>Código</th><th>Nivel</th><th>Urgencia</th><th>Origen</th><th></th></tr></thead>
             <tbody>{leads.slice(0, 150).map((l) => {
               const on = insc.has(l.sesion);

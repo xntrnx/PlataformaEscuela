@@ -60,3 +60,6 @@ export function Accion({ onClick, children, className = "btn", ...rest }) {
     </>
   );
 }
+
+// PostgREST devuelve objeto (relación 1 a 1) o arreglo según la relación; esto da siempre el primero
+export const uno = (x) => (Array.isArray(x) ? x[0] : x) || null;
