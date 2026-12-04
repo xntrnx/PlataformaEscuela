@@ -1,11 +1,25 @@
 import { useState } from "react";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { supabase, ESCUELA_NOMBRE } from "../supabase";
+import { useAuth } from "../auth";
+import { INICIO, LOGO } from "../rutas";
 
-export default function Login({ aviso }) {
+const ROLES = {
+  alumnos: ["Alumnos", "Revisa tu progreso, entrega tus tareas y consulta tus calificaciones."],
+  profesores: ["Profesores", "Asigna tareas, califica entregas y lleva el avance de tus grupos."],
+  administracion: ["Administración", "Prospectos, pagos, usuarios, cursos y grupos de la escuela."],
+};
+
+export default function Login() {
+  const { rol } = useParams();
+  const { sesion, perfil, error: errPerfil } = useAuth();
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
-  const [msg, setMsg] = useState(aviso || "");
+  const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+
+  if (sesion && perfil) return <Navigate to={INICIO[perfil.rol]} replace />;
+  const info = ROLES[rol];
 
   async function entrar(e) {
     e.preventDefault();
@@ -16,16 +30,33 @@ export default function Login({ aviso }) {
   }
 
   return (
-    <div className="login">
-      <p className="marca-sola">{ESCUELA_NOMBRE}</p>
-      <h1>Entra a tu cuenta</h1>
-      <p className="soft">Alumnos, profesores y administración entran aquí con el usuario que les dio la escuela.</p>
-      <form onSubmit={entrar} className="stack-form">
-        <label>Correo<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-        <label>Contraseña<input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required /></label>
-        {msg && <p className="error" role="alert">{msg}</p>}
-        <button className="btn" disabled={busy}>{busy ? "Entrando…" : "Entrar"}</button>
-      </form>
+    <div className="acceso">
+      <section className="acceso-marca">
+        <Link to="/" className="marca" style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none", color: "inherit" }}>
+          <img src={LOGO} alt="" width="44" height="44" style={{ borderRadius: 6 }} /><b style={{ font: "500 19px var(--serif)" }}>{ESCUELA_NOMBRE}</b>
+        </Link>
+        <div>
+          <p className="eyebrow">Plataforma de la escuela</p>
+          <h1>{info ? <>Acceso para <em>{info[0].toLowerCase()}</em></> : <>Tu inglés, <em>en un solo lugar</em></>}</h1>
+          <p>{info ? info[1] : "Alumnos, profesores y administración entran aquí con el usuario que les dio la escuela."}</p>
+        </div>
+        <p className="sm extra"><Link to="/">← Volver al sitio</Link> · <Link to="/aviso">Aviso de privacidad</Link></p>
+      </section>
+      <section className="acceso-form">
+        <div className="login">
+          <h2>Iniciar sesión</h2>
+          <nav className="roles" aria-label="Tipo de acceso">
+            {Object.entries(ROLES).map(([k, [t]]) => <Link key={k} to={`/entrar/${k}`} className={rol === k ? "activo" : ""}>{t}</Link>)}
+          </nav>
+          <form onSubmit={entrar} className="stack-form">
+            <label>Correo<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+            <label>Contraseña<input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required /></label>
+            {(msg || (sesion && errPerfil)) && <p className="error" role="alert">{msg || errPerfil}</p>}
+            <button className="btn" disabled={busy}>{busy ? "Entrando…" : "Entrar"}</button>
+          </form>
+          <p className="soft sm" style={{ marginTop: 18 }}>¿Olvidaste tu contraseña? Pídele una nueva a la administración de la escuela.</p>
+        </div>
+      </section>
     </div>
   );
 }

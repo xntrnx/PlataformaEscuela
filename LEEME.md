@@ -1,4 +1,22 @@
-# Plataforma escolar (alumnos · profesores · administración)
+# English with Beatriz · sitio y plataforma escolar
+
+## Qué hay en el dominio
+
+- `englishwithbeatriz.com/` → portada de la escuela: menú con Cursos, La maestra, **Alumnos, Profesores y Administración**, y el botón grande **Conoce tu nivel de inglés**.
+- `#/diagnostico` → test de ubicación (14 preguntas del sitio original), resultado con medidor y curso recomendado, y botón de WhatsApp con el código de seguimiento. Registra de forma anónima en `eventos`.
+- `#/entrar/alumnos`, `#/entrar/profesores`, `#/entrar/administracion` → inicio de sesión.
+- Para medir campañas, comparte `englishwithbeatriz.com/?src=fb-enero#/diagnostico`.
+
+Contenido de la portada (cursos, maestra, contacto): `src/escuela.js`. Colores y tipografía: `src/styles.css`.
+
+### Conectar el dominio
+1. En el repo que hoy sirve englishwithbeatriz.com (por ejemplo `Ingl-sconBety`): Settings > Pages > Custom domain → quítalo.
+2. En este repo: Settings > Pages > Source: GitHub Actions; Custom domain: `englishwithbeatriz.com`; activa *Enforce HTTPS*.
+   Los registros DNS no cambian si ya apuntaban a GitHub Pages.
+3. En Supabase > Authentication > URL Configuration pon `https://englishwithbeatriz.com` como Site URL.
+4. Corre `supabase/schema_v4_test.sql` (el test ahora tiene 14 preguntas).
+
+## Plataforma (alumnos · profesores · administración)
 
 App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagnóstico de inglés.
 
@@ -27,7 +45,7 @@ App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagn�
 ## Puesta en marcha
 
 1. **Base de datos.** En Supabase > SQL Editor corre, en este orden:
-   `schema.sql` (el del diagnóstico, si no lo corriste ya) y luego `supabase/schema_v2.sql`.
+   `supabase/schema.sql`, `supabase/schema_v2.sql`, `supabase/schema_v3_aviso.sql` y `supabase/schema_v4_test.sql`.
    Se puede volver a correr sin romper nada.
 2. **Tu usuario admin.** Authentication > Users > Add user (con tu correo). Luego en SQL Editor:
    ```sql
@@ -47,7 +65,8 @@ App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagn�
    npm run dev      # para probar en tu compu
    ```
 5. **Publicar en GitHub Pages.** Sube la carpeta a un repo, en Settings > Pages elige *GitHub Actions*
-   y agrega los secretos `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` y `VITE_ESCUELA_NOMBRE`.
+   y agrega los secretos `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_ESCUELA_NOMBRE`,
+   `VITE_RESPONSABLE`, `VITE_DOMICILIO` y `VITE_CORREO_PRIVACIDAD`.
    Cada push a `main` publica solo (`.github/workflows/deploy.yml`).
 
 ## Seguridad (reglas en la base, no solo en la app)
@@ -62,7 +81,13 @@ App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagn�
 Probé estas reglas en una base local con alumnos, profesores y admins de dos escuelas.
 La app compila, pero falta probarla contra tu proyecto real de Supabase.
 
-## Privacidad
+## Aviso de privacidad para alumnos
 
-Ahora sí se guardan datos personales de alumnos (nombre, correo, calificaciones, archivos, pagos).
-El aviso de privacidad del diagnóstico no cubre esto: la escuela necesita un aviso para alumnos inscritos.
+- Corre `supabase/schema_v3_aviso.sql` en el SQL Editor (después de `schema_v2.sql`).
+- Llena en el `.env` (y en los secretos del repo) `VITE_RESPONSABLE`, `VITE_DOMICILIO` y `VITE_CORREO_PRIVACIDAD`.
+- La primera vez que un alumno entra, ve el aviso completo y tiene que aceptarlo para continuar.
+  Si es menor de edad, lo acepta su madre, padre o tutor.
+- El aviso también se puede leer sin entrar en `#/aviso` (enlace en el login y al pie de cada página).
+- En Administración > Usuarios se ve qué alumnos ya lo aceptaron y cuándo.
+- El texto está en `src/aviso.js`. Si lo cambias de fondo, sube `AVISO_VERSION` y a todos se les pedirá aceptarlo otra vez.
+- Es un modelo basado en la LFPDPPP de 2025; conviene que lo revise un abogado antes de usarlo con alumnos reales.

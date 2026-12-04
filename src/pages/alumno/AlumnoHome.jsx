@@ -34,7 +34,16 @@ export default function AlumnoHome() {
   const pendientes = data.pagos.filter((p) => !p.pagado);
   return (
     <>
-      <h1>Hola, {perfil.nombre.split(" ")[0]}</h1>
+      <header className="encabezado">
+        <p className="eyebrow">Mis cursos</p>
+        <h1>Hola, {perfil.nombre.split(" ")[0]}</h1>
+        <p className="soft">Aquí ves tu avance, tus tareas pendientes y tus calificaciones.</p>
+      </header>
+      <div className="cifras">
+        <div className="cifra"><small>Cursos activos</small><b>{data.grupos.filter((g) => g.activo).length}</b></div>
+        <div className="cifra"><small>Tareas por entregar</small><b>{data.tareas.filter((t) => !t.entregas.length).length}</b></div>
+        <div className={"cifra" + (pendientes.length ? " alerta" : "")}><small>Pagos pendientes</small><b>{pendientes.length}</b></div>
+      </div>
       {!data.grupos.length && <Vacio>Todavía no estás inscrito en ningún grupo. Si ya pagaste, avisa a la escuela.</Vacio>}
       {data.grupos.map((g) => (
         <Curso key={g.id} g={g} uid={perfil.id}

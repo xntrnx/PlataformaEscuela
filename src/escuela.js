@@ -1,0 +1,31 @@
+// Contenido y datos de contacto de la escuela. Para otra escuela, cambia este archivo y el .env.
+import { ESCUELA_NOMBRE } from "./supabase";
+
+const env = import.meta.env;
+export const ESCUELA = {
+  nombre: ESCUELA_NOMBRE,
+  codigo: env.VITE_ESCUELA_CODIGO || "EWB",       // mismo código que en perfiles.escuela
+  whatsapp: env.VITE_WHATSAPP || "525512623230",    // con lada de país, sin + ni espacios
+  correo: env.VITE_CORREO_CONTACTO || "",
+  instagram: env.VITE_INSTAGRAM || "",               // URL completa, opcional
+  lema: "Inglés a tu medida",
+  maestra: {
+    nombre: "Mtra. Beatriz Mendoza",
+    rol: "Diseño de estrategias pedagógicas",
+    texto: "Profesional de la enseñanza del inglés como segunda lengua, con amplia experiencia diseñando planificaciones con las herramientas pedagógicas que los alumnos realmente necesitan, con un enfoque personalizado que entiende tus metas.",
+  },
+};
+
+export const waLink = (texto) => `https://wa.me/${ESCUELA.whatsapp}?text=${encodeURIComponent(texto)}`;
+
+export const NIVELES = [
+  { nombre: "Básico", objetivo: "Comunicarte en situaciones cotidianas: presentarte, dar información personal, hacer preguntas simples y desenvolverte en interacciones básicas de la vida diaria." },
+  { nombre: "Intermedio", objetivo: "Mantener conversaciones más fluidas sobre temas cotidianos y familiares, narrar experiencias pasadas, expresar opiniones y resolver situaciones inesperadas." },
+  { nombre: "Avanzado", objetivo: "Comunicarte con fluidez en contextos académicos y profesionales, argumentar puntos de vista complejos y comprender conversaciones y textos especializados." },
+  { nombre: "Proficiency", objetivo: "Alcanzar un dominio casi nativo del idioma: matices de registro formal e informal, negociación, presentaciones de alto nivel y comprensión de contenido especializado." },
+];
+
+export const ESPECIALES = [
+  { tag: "Business English", titulo: "Inglés para el entorno profesional", texto: "Comunicación corporativa: correos, juntas, negociaciones y presentaciones en inglés. Precio y horario se acuerdan según tu objetivo y nivel." },
+  { tag: "Clases particulares", titulo: "Clases personalizadas 1 a 1", texto: "Acompañamiento totalmente individual, diseñado alrededor de tu objetivo. Precio y horario se pactan según tu disponibilidad y la meta a alcanzar." },
+];
