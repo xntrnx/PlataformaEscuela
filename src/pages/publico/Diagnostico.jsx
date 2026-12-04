@@ -24,7 +24,6 @@ const PREGUNTAS = [
   { s: S3, lectura: true, q: "What happened last month?", o: ["She was asked to lead a project", "She quit her job", "She moved to a new city", "She changed her email"], a: 0 },
   { s: S3, lectura: true, q: "How does Ana feel now?", o: ["Nervous", "More confident", "Confused", "Indifferent"], a: 1 },
 ];
-const OBJETIVOS = [["trabajo", "Trabajo o entrevistas"], ["viajes", "Viajar"], ["examen", "Un examen o certificación"], ["confianza", "Hablar con confianza"], ["estudios", "Estudios o posgrado"]];
 const URGENCIAS = [["asap", "Lo antes posible", "CAL"], ["mes", "Este mes", "CAL"], ["3meses", "En los próximos 3 meses", "TIB"], ["explorando", "Solo estoy explorando", "FRI"]];
 const NIVEL = [
   { max: 4, n: "Principiante", c: "PRI", curso: "Nivel Básico", desde: "Básico 1", txt: "Estás construyendo las bases. Con un programa enfocado en fundamentos y práctica constante, en pocas semanas vas a notar la diferencia al hablar.", desc: "Bases sólidas de gramática, vocabulario esencial y tus primeras conversaciones reales, a tu ritmo y sin miedo a equivocarte." },
@@ -44,9 +43,8 @@ export default function Diagnostico() {
   }, [search]);
   const [sesion, setSesion] = useState(nuevaSesion);
   const enviados = useRef(new Set());
-  const [paso, setPaso] = useState(-1); // -1 intro, 0..13 preguntas, 14 objetivo, 15 urgencia, 16 nombre, 17 resultado
+  const [paso, setPaso] = useState(-1); // -1 intro, 0..13 preguntas, 14 urgencia, 15 nombre, 16 resultado
   const [resp, setResp] = useState(Array(PREGUNTAS.length).fill(null));
-  const [obj, setObj] = useState(null);
   const [urg, setUrg] = useState(null);
   const [nombre, setNombre] = useState("");
   const [acepto, setAcepto] = useState(false);
@@ -64,7 +62,7 @@ export default function Diagnostico() {
   const N = PREGUNTAS.length;
   const puntaje = resp.reduce((s, r, i) => s + (r === PREGUNTAS[i].a ? 1 : 0), 0);
   const nivel = NIVEL.find((l) => puntaje <= l.max);
-  const total = N + 3;
+  const total = N + 2;
   const avance = paso < 0 ? 0 : Math.min(100, Math.round((paso / total) * 100));
 
   const elegir = (fn, siguiente) => (i) => { fn(i); setTimeout(() => setPaso(siguiente), 200); };
@@ -73,7 +71,7 @@ export default function Diagnostico() {
       {items.map((t, i) => <button type="button" key={t} className="opcion" aria-pressed={sel === i} onClick={() => onPick(i)}><i>{LETRAS[i]}</i><span>{t}</span></button>)}
     </div>
   );
-  const atras = paso > 0 && paso < 17 && <button type="button" className="link" onClick={() => setPaso(paso - 1)}>← Atrás</button>;
+  const atras = paso > 0 && paso < N + 2 && <button type="button" className="link" onClick={() => setPaso(paso - 1)}>← Atrás</button>;
 
   let cuerpo;
   if (paso === -1) {
@@ -81,7 +79,7 @@ export default function Diagnostico() {
       <div className="fade">
         <p className="test-paso">Test de ubicación — 5 minutos</p>
         <h1 ref={titulo} tabIndex={-1} style={{ fontSize: "clamp(32px,6vw,48px)", margin: "14px 0 16px" }}>¿En qué nivel de inglés <em style={{ color: "var(--oro-2)" }}>estás realmente?</em></h1>
-        <p style={{ color: "var(--crema-2)", fontSize: 17, maxWidth: "46ch" }}>Antes de recomendarte un curso, hagamos un diagnóstico rápido. {N} preguntas de gramática, vocabulario y lectura, y dos sobre lo que buscas. Resultado inmediato.</p>
+        <p style={{ color: "var(--crema-2)", fontSize: 17, maxWidth: "46ch" }}>Antes de recomendarte un curso, hagamos un diagnóstico rápido. {N} preguntas de gramática, vocabulario y lectura. Al final ves tu nivel y el curso que te recomendamos: Básico, Intermedio o Avanzado.</p>
         <button className="btn xl" style={{ marginTop: 18 }} onClick={() => setPaso(0)}>Comenzar test →</button>
       </div>
     );
@@ -103,23 +101,16 @@ export default function Diagnostico() {
   } else if (paso === N) {
     cuerpo = (
       <div className="fade"><p className="test-paso">Casi terminas</p>
-        <h2 ref={titulo} tabIndex={-1} style={{ fontSize: 28, margin: "12px 0 18px" }}>¿Para qué quieres el inglés?</h2>
-        <Opciones items={OBJETIVOS.map((o) => o[1])} sel={obj} onPick={elegir(setObj, N + 1)} />
+        <h2 ref={titulo} tabIndex={-1} style={{ fontSize: 28, margin: "12px 0 18px" }}>¿Cuándo te gustaría empezar?</h2>
+        <Opciones items={URGENCIAS.map((u) => u[1])} sel={urg} onPick={elegir(setUrg, N + 1)} />
         <div className="test-acciones">{atras}<span /></div></div>
     );
   } else if (paso === N + 1) {
-    cuerpo = (
-      <div className="fade"><p className="test-paso">Casi terminas</p>
-        <h2 ref={titulo} tabIndex={-1} style={{ fontSize: 28, margin: "12px 0 18px" }}>¿Cuándo te gustaría empezar?</h2>
-        <Opciones items={URGENCIAS.map((u) => u[1])} sel={urg} onPick={elegir(setUrg, N + 2)} />
-        <div className="test-acciones">{atras}<span /></div></div>
-    );
-  } else if (paso === N + 2) {
     const listo = nombre.trim().length > 1 && acepto;
     const ver = () => {
       if (!listo) return;
-      registrar("termino", { nivel: nivel.c, puntaje, objetivo: OBJETIVOS[obj][0], urgencia: URGENCIAS[urg][0], temperatura: URGENCIAS[urg][2] });
-      setPaso(N + 3);
+      registrar("termino", { nivel: nivel.c, puntaje, urgencia: URGENCIAS[urg][0], temperatura: URGENCIAS[urg][2] });
+      setPaso(N + 2);
     };
     cuerpo = (
       <div className="fade"><p className="test-paso">Último paso</p>
@@ -131,9 +122,9 @@ export default function Diagnostico() {
         <div className="test-acciones">{atras}<button className="btn" disabled={!listo} onClick={ver}>Ver mi resultado</button></div></div>
     );
   } else {
-    const u = URGENCIAS[urg], o = OBJETIVOS[obj];
+    const u = URGENCIAS[urg];
     const codigo = `[${ESCUELA.codigo}-${sesion}-${nivel.c}-${u[2]}-${origen}]`;
-    const msg = `Hola, soy ${nombre.trim()}. Hice el test de nivel de ${ESCUELA.nombre}: salí nivel ${nivel.n} (${puntaje}/${N}). Lo quiero para: ${o[1].toLowerCase()}. Quiero empezar: ${u[1].toLowerCase()}. ¿Qué opciones tienen para mí? ${codigo}`;
+    const msg = `Hola, soy ${nombre.trim()}. Hice el test de nivel de ${ESCUELA.nombre}: salí nivel ${nivel.n} (${puntaje}/${N}). Quiero empezar: ${u[1].toLowerCase()}. ¿Qué opciones tienen para mí? ${codigo}`;
     const ang = Math.PI * (1 - puntaje / N);
     cuerpo = (
       <div className="fade">
@@ -152,11 +143,11 @@ export default function Diagnostico() {
           <p className="eyebrow" style={{ margin: 0 }}>Curso recomendado · empieza en {nivel.desde}</p>
           <h3>{nivel.curso}</h3><p>{nivel.desc}</p>
         </div>
-        <a className="btn xl wa" href={waLink(msg)} target="_blank" rel="noopener noreferrer" onClick={() => registrar("whatsapp", { nivel: nivel.c, puntaje, objetivo: o[0], urgencia: u[0], temperatura: u[2] })}>Enviar mi resultado por WhatsApp</a>
+        <a className="btn xl wa" href={waLink(msg)} target="_blank" rel="noopener noreferrer" onClick={() => registrar("whatsapp", { nivel: nivel.c, puntaje, urgencia: u[0], temperatura: u[2] })}>Enviar mi resultado por WhatsApp</a>
         <p className="hero-nota" style={{ textAlign: "center" }}>Se abre WhatsApp con tu resultado ya escrito. Tú decides si lo mandas.</p>
         <div className="test-acciones" style={{ justifyContent: "center" }}>
           <Link to="/" className="btn ghost sm" >Ver los cursos</Link>
-          <button className="btn ghost sm" onClick={() => { setResp(Array(N).fill(null)); setObj(null); setUrg(null); setSesion(nuevaSesion()); setPaso(0); }}>Repetir el test</button>
+          <button className="btn ghost sm" onClick={() => { setResp(Array(N).fill(null)); setUrg(null); setSesion(nuevaSesion()); setPaso(0); }}>Repetir el test</button>
         </div>
       </div>
     );
@@ -166,7 +157,7 @@ export default function Diagnostico() {
     <div className="sitio">
       <Cabecera />
       <main className="test">
-        {paso >= 0 && <div className="test-barra" aria-hidden="true"><i style={{ width: (paso >= N + 3 ? 100 : avance) + "%" }} /></div>}
+        {paso >= 0 && <div className="test-barra" aria-hidden="true"><i style={{ width: (paso >= N + 2 ? 100 : avance) + "%" }} /></div>}
         {cuerpo}
         <p className="hero-nota" style={{ marginTop: 32 }}>No guardamos tu nombre ni tus datos de contacto. Registramos de forma anónima tu nivel y tus respuestas para mejorar los cursos.</p>
       </main>

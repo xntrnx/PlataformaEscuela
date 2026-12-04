@@ -88,13 +88,13 @@ export default function Prospectos() {
       <section className="card">
         <h2>Últimos que escribieron</h2>
         {!leads.length ? <Vacio>Nadie ha escrito por WhatsApp en este periodo.</Vacio> : (
-          <table className="stack"><thead><tr><th>Fecha</th><th>Código</th><th>Nivel</th><th>Urgencia</th><th>Objetivo</th><th>Origen</th><th></th></tr></thead>
+          <table className="stack"><thead><tr><th>Fecha</th><th>Código</th><th>Nivel</th><th>Urgencia</th><th>Origen</th><th></th></tr></thead>
             <tbody>{leads.slice(0, 150).map((l) => {
               const on = insc.has(l.sesion);
               return (
                 <tr key={l.sesion}><td>{fecha(l.creado)}</td><td><b>{l.sesion}</b></td><td>{NIV[l.nivel] || ""}</td>
                   <td>{TMP[l.temperatura] && <Badge tono={TMP[l.temperatura][1]}>{TMP[l.temperatura][0]}</Badge>}</td>
-                  <td>{OBJ[l.objetivo] || ""}</td><td>{l.origen}</td>
+                  <td>{l.origen}</td>
                   <td><Accion className={"btn sm " + (on ? "ok" : "ghost")} onClick={() => marcar(l.sesion, on)}>{on ? "Inscrito ✓" : "Marcar"}</Accion></td></tr>
               );
             })}</tbody></table>
