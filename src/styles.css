@@ -385,3 +385,4 @@ td.acciones{display:table-cell}td.acciones>*{margin:3px 6px 3px 0}
 .contrato-guardado{white-space:pre-wrap;font:13.5px/1.6 var(--sans);background:var(--papel);border:1px solid var(--linea);border-radius:4px;padding:14px 16px;max-height:420px;overflow:auto}
 .plan-clases{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .plan-clases b{font:500 28px var(--serif)}
+[tabindex="-1"]:focus{outline:none}
