@@ -2,12 +2,16 @@
 
 ## Qué hay en el dominio
 
-- `englishwithbeatriz.com/` → portada de la escuela: menú con Cursos, Método, **Alumnos, Profesores y Administración**, y el botón grande **Conoce tu nivel de inglés**.
-- `#/diagnostico` → test de ubicación (14 preguntas del sitio original), resultado con medidor y curso recomendado, y botón de WhatsApp con el código de seguimiento. Registra de forma anónima en `eventos`.
-- `#/entrar/alumnos`, `#/entrar/profesores`, `#/entrar/administracion` → inicio de sesión.
+- `englishwithbeatriz.com/` → portada mínima: una frase, **Inscríbete** y **Haz el test gratis**, los cuatro niveles (cada uno con su botón *Inscribirme*) y tres razones. Todo el detalle vive en páginas aparte.
+- `#/cursos` → catálogo: descripción completa de cada nivel, sus 4 módulos y el precio, con un botón *Inscribirme a …* por nivel (más clases 1 a 1 y Business English).
+- `#/metodo` → cómo funciona y lo que distingue a la escuela.
+- `#/diagnostico` → test de ubicación (14 preguntas del sitio original), resultado con medidor y curso recomendado. Registra de forma anónima en `eventos`.
+- `#/contratar` → proceso de inscripción. Los botones del sitio entran por aquí: `?curso=Básico|Intermedio|Avanzado|Proficiency` salta directo a elegir grupo de ese curso (los muestra primero) y `?servicio=particular` abre las clases 1 a 1.
+- `#/entrar` (y `#/entrar/alumnos`, `/profesores`, `/administracion`) → inicio de sesión; en el menú del sitio es el botón **Acceso**.
 - Para medir campañas, comparte `englishwithbeatriz.com/?src=fb-enero#/diagnostico`.
 
-Contenido de la portada (cursos, diferenciadores del método, contacto): `src/escuela.js`. Colores y tipografía: `src/styles.css`.
+Contenido (niveles, textos cortos y largos, diferenciadores): `src/escuela.js`. Encabezado y pie: `src/pages/publico/Sitio.jsx`.
+**Colores y tipografía** están en un solo lugar: el bloque `:root` al inicio de `src/styles.css`. Si cambias esas variables, el sitio y la plataforma se actualizan completos.
 
 ### Conectar el dominio
 1. En el repo que hoy sirve englishwithbeatriz.com (por ejemplo `Ingl-sconBety`): Settings > Pages > Custom domain → quítalo.

@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { supabase } from "../../supabase";
 import { ESCUELA, waLink } from "../../escuela";
 import { RESPONSABLE, DOMICILIO, CORREO } from "../../aviso";
-import { Cabecera } from "./Portada";
+import { Cabecera } from "./Sitio";
 
 // Preguntas del test de ubicación de englishwithbeatriz.com
 const LECTURA = "Ana works at a small marketing company in Mexico City. Every morning, she checks her emails before the rest of the team arrives. Last month, she was asked to lead a project for a new client. She felt nervous at first, but her team was very supportive. Now, she is much more confident in her role.";
@@ -148,7 +148,7 @@ export default function Diagnostico() {
         <Link to={`/contratar?servicio=particular&nivel=${nivel.c}&sesion=${sesion}&nombre=${encodeURIComponent(nombre.trim())}`} className="btn ghost wa" style={{ marginTop: 6 }}>Prefiero clases particulares 1 a 1</Link>
         <p className="hero-nota" style={{ textAlign: "center" }}>¿Dudas? <a href={waLink(msg)} target="_blank" rel="noopener noreferrer" style={{ color: "var(--oro-2)" }} onClick={() => registrar("whatsapp", { nivel: nivel.c, puntaje, urgencia: u[0], temperatura: u[2] })}>Escríbenos por WhatsApp</a></p>
         <div className="test-acciones" style={{ justifyContent: "center" }}>
-          <Link to="/" className="btn ghost sm" >Ver los cursos</Link>
+          <Link to="/cursos" className="btn ghost sm">Ver los cursos</Link>
           <button className="btn ghost sm" onClick={() => { setResp(Array(N).fill(null)); setUrg(null); setSesion(nuevaSesion()); setPaso(0); }}>Repetir el test</button>
         </div>
       </div>

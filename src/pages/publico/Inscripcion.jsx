@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { supabase } from "../../supabase";
 import { ESCUELA, waLink } from "../../escuela";
 import { useLoad, fecha, dinero } from "../../ui";
-import { Cabecera, PieSitio } from "./Portada";
+import { Cabecera, PieSitio } from "./Sitio";
 
 const NIVEL_A_CURSO = { PRI: "Básico", INT: "Intermedio", AVA: "Avanzado" };
 

@@ -13,12 +13,17 @@ export const ESCUELA = {
 
 export const waLink = (texto) => `https://wa.me/${ESCUELA.whatsapp}?text=${encodeURIComponent(texto)}`;
 
+// `curso` es el nombre con el que empiezan los cursos en la base (lleva a sus grupos en la inscripción);
+// `resumen` es la frase corta de la portada y `objetivo` el texto completo de la página de cursos.
 export const NIVELES = [
-  { nombre: "Básico", objetivo: "Comunicarte en situaciones cotidianas: presentarte, dar información personal, hacer preguntas simples y desenvolverte en interacciones básicas de la vida diaria." },
-  { nombre: "Intermedio", objetivo: "Mantener conversaciones más fluidas sobre temas cotidianos y familiares, narrar experiencias pasadas, expresar opiniones y resolver situaciones inesperadas." },
-  { nombre: "Avanzado", objetivo: "Comunicarte con fluidez en contextos académicos y profesionales, argumentar puntos de vista complejos y comprender conversaciones y textos especializados." },
-  { nombre: "Proficiency", objetivo: "Alcanzar un dominio casi nativo del idioma: matices de registro formal e informal, negociación, presentaciones de alto nivel y comprensión de contenido especializado." },
+  { nombre: "Básico", curso: "Básico", resumen: "Desenvuélvete en tu vida diaria.", objetivo: "Comunicarte en situaciones cotidianas: presentarte, dar información personal, hacer preguntas simples y desenvolverte en interacciones básicas de la vida diaria." },
+  { nombre: "Intermedio", curso: "Intermedio", resumen: "Conversa con fluidez sobre tu día a día.", objetivo: "Mantener conversaciones más fluidas sobre temas cotidianos y familiares, narrar experiencias pasadas, expresar opiniones y resolver situaciones inesperadas." },
+  { nombre: "Avanzado", curso: "Avanzado", resumen: "Comunícate con soltura en lo académico y profesional.", objetivo: "Comunicarte con fluidez en contextos académicos y profesionales, argumentar puntos de vista complejos y comprender conversaciones y textos especializados." },
+  { nombre: "Proficiency", curso: "Proficiency", resumen: "Dominio casi nativo, con todos los matices.", objetivo: "Alcanzar un dominio casi nativo del idioma: matices de registro formal e informal, negociación, presentaciones de alto nivel y comprensión de contenido especializado." },
 ];
+
+// Enlace al proceso de inscripción: sin argumento abre la elección de servicio; con un nivel, directo a sus grupos.
+export const rutaInscripcion = (nivel) => (nivel ? `/contratar?curso=${encodeURIComponent(nivel.curso)}` : "/contratar");
 
 export const ESPECIALES = [
   { tag: "Clases particulares 1 a 1 · $700 por clase", titulo: "Un plan diseñado solo para ti", texto: "Antes de empezar contestas un diagnóstico a fondo de tus objetivos y necesidades. Con eso, un profesor altamente capacitado diseña tu estrategia pedagógica y trabaja contigo uno a uno." },

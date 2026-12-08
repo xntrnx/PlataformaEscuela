@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { supabase } from "../../supabase";
-import { ESCUELA, TARIFAS_POR_DEFECTO, TRANSFERENCIA, waLink } from "../../escuela";
+import { ESCUELA, NIVELES, TARIFAS_POR_DEFECTO, TRANSFERENCIA, waLink } from "../../escuela";
 import { CORREO } from "../../aviso";
 import { contrato, contratoATexto, CONTRATO_VERSION, DURACION_CLASE_MIN } from "../../contratos";
 import { fecha, dinero } from "../../ui";
-import { Cabecera, PieSitio } from "./Portada";
+import { Cabecera, PieSitio } from "./Sitio";
 
 const NIVEL_A_CURSO = { PRI: "Básico", INT: "Intermedio", AVA: "Avanzado" };
 const NIVEL_NOMBRE = { PRI: "Principiante", INT: "Intermedio", AVA: "Avanzado" };
@@ -34,7 +34,9 @@ export default function Contratar() {
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const nivel = params.get("nivel");
   const sesion = /^[A-HJ-NP-Z2-9]{5}$/.test(params.get("sesion") || "") ? params.get("sesion") : null;
-  const preServicio = params.get("servicio") === "particular" ? "particular" : nivel ? "grupal" : null;
+  // ?curso=Básico viene de los botones "Inscribirme" del sitio: salta la elección de servicio y muestra primero sus grupos
+  const curso = NIVELES.find((n) => n.curso === params.get("curso"))?.curso || null;
+  const preServicio = params.get("servicio") === "particular" ? "particular" : nivel || curso ? "grupal" : null;
 
   const [servicio, setServicio] = useState(preServicio);
   const [paso, setPaso] = useState(preServicio ? 1 : 0);
@@ -65,7 +67,8 @@ export default function Contratar() {
   useEffect(() => { if (!metodo) setMetodo(stripe ? "tarjeta" : "transferencia"); }, [stripe, metodo]);
   useEffect(() => { window.scrollTo(0, 0); titulo.current?.focus(); setMsg(""); }, [paso, reserva]);
 
-  const recomendado = (g) => nivel && NIVEL_A_CURSO[nivel] && g.curso.toLowerCase().startsWith(NIVEL_A_CURSO[nivel].toLowerCase());
+  const prefiere = curso || (nivel && NIVEL_A_CURSO[nivel]);
+  const recomendado = (g) => Boolean(prefiere) && g.curso.toLowerCase().startsWith(prefiere.toLowerCase());
   const lista = (grupos || []).slice().sort((a, b) => Number(recomendado(b)) - Number(recomendado(a)));
   const grupo = lista.find((g) => g.id === grupoId);
   const precioUnitario = servicio === "grupal" ? Number(grupo?.precio ?? tarifas.modulo) : tarifas.clase_particular;
@@ -214,7 +217,7 @@ export default function Contratar() {
                 <label key={g.id} className={"grupo-op" + (grupoId === g.id ? " si" : "") + (g.lugares === 0 ? " lleno" : "")}>
                   <input type="radio" name="grupo" checked={grupoId === g.id} disabled={g.lugares === 0} onChange={() => setGrupoId(g.id)} />
                   <span className="grupo-op-texto">
-                    {recomendado(g) && <span className="eyebrow" style={{ margin: 0 }}>Recomendado por tu test</span>}
+                    {recomendado(g) && <span className="eyebrow" style={{ margin: 0 }}>{curso ? "El curso que elegiste" : "Recomendado por tu test"}</span>}
                     <b>{g.curso} · {g.nombre}</b>
                     <small>{[g.horario, MODALIDAD[g.modalidad], g.inicio ? `Inicia ${fecha(g.inicio)}` : "Inicio por confirmar", g.lugares != null ? (g.lugares === 0 ? "Sin lugares" : g.lugares === 1 ? "Último lugar" : `${g.lugares} lugares`) : ""].filter(Boolean).join(" · ")}</small>
                   </span>
