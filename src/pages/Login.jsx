@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { supabase, ESCUELA_NOMBRE, SITIO } from "../supabase";
+import { supabase, ESCUELA_NOMBRE, SITIO, errorDeCorreo } from "../supabase";
 import { useAuth } from "../auth";
 import { INICIO, LOGO } from "../rutas";
 
@@ -36,7 +36,7 @@ export default function Login() {
     setBusy(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: SITIO + "/" });
     setBusy(false);
-    if (error) setMsg("No se pudo enviar el correo: " + error.message);
+    if (error) setMsg(errorDeCorreo(error));
     else setOk("Si ese correo está registrado, te llegará un enlace para crear una contraseña nueva.");
   }
 

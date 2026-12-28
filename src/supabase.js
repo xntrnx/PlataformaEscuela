@@ -41,4 +41,14 @@ export async function procesarEnlaceDeCorreo() {
   limpiar(!error && ["invite", "recovery", "signup", "magiclink"].includes(tipo) ? "/crear-contrasena" : "/");
 }
 
+// Explica en español por qué no salió un correo de acceso (pantallas que ve el alumno)
+export function errorDeCorreo(error) {
+  const m = String(error?.message ?? "").toLowerCase();
+  if (error?.status === 429 || m.includes("rate limit") || m.includes("too many") || m.includes("security purposes"))
+    return "Ya se pidió un correo hace poco. Espera unos minutos y vuelve a intentar.";
+  if (m.includes("not authorized"))
+    return "Todavía no podemos mandarte correos automáticos. Escríbenos por WhatsApp y te damos tu acceso.";
+  return "No pudimos mandar el correo. Intenta de nuevo en unos minutos o escríbenos por WhatsApp.";
+}
+
 export const SITIO = (import.meta.env.VITE_SITIO_URL || window.location.origin + window.location.pathname).replace(/\/$/, "");

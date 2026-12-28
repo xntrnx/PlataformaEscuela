@@ -20,7 +20,7 @@ async function llamar(body) {
 export default function Usuarios() {
   const { perfil } = useAuth();
   const { data, error, loading, reload } = useLoad(() => q(supabase.from("perfiles").select("*").eq("escuela", perfil.escuela).order("nombre")), [perfil.escuela]);
-  const [f, setF] = useState({ nombre: "", email: "", rol: "alumno" });
+  const [f, setF] = useState({ nombre: "", email: "", rol: "alumno", correo: true });
   const [clave, setClave] = useState(null);
   const [filtro, setFiltro] = useState("todos");
 
@@ -29,9 +29,14 @@ export default function Usuarios() {
 
   const crear = async () => {
     if (!f.nombre.trim() || !f.email.trim()) throw new Error("Nombre y correo son obligatorios");
-    const r = await llamar({ ...f, nombre: f.nombre.trim(), email: f.email.trim() });
-    setClave({ nombre: f.nombre.trim(), email: f.email.trim(), password: r.password });
-    setF({ nombre: "", email: "", rol: f.rol }); reload();
+    const r = await llamar({ nombre: f.nombre.trim(), email: f.email.trim(), rol: f.rol, enviar_correo: f.correo });
+    setClave({ nombre: f.nombre.trim(), email: f.email.trim(), password: r.password, correoEnviado: r.correoEnviado, motivo: r.motivoCorreo });
+    setF({ nombre: "", email: "", rol: f.rol, correo: f.correo }); reload();
+  };
+  const enviarEnlace = async (u) => {
+    const r = await llamar({ accion: "enviar_enlace", id: u.id });
+    setClave({ nombre: u.nombre, email: r.correo, correoEnviado: true });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const reiniciar = async (u) => {
     if (!window.confirm(`¿Generar una contraseña nueva para ${u.nombre}?`)) return;
@@ -56,12 +61,24 @@ export default function Usuarios() {
           <label>Rol<select value={f.rol} onChange={(e) => setF({ ...f, rol: e.target.value })}>
             <option value="alumno">Alumno</option><option value="profesor">Profesor</option><option value="admin">Administración</option></select></label>
         </div>
+        <label className="check-inline" style={{ margin: "4px 0 14px" }}><input type="checkbox" checked={f.correo} onChange={(e) => setF({ ...f, correo: e.target.checked })} />
+          Mandarle un correo para que cree su contraseña</label>
         <Accion onClick={crear}>Crear usuario</Accion>
         {clave && (
           <div className="clave" role="status">
-            <p><b>{clave.nombre}</b>: contraseña temporal <code>{clave.password}</code></p>
-            <p className="soft sm">Se muestra solo esta vez. Mándasela por WhatsApp; puede cambiarla después desde Supabase o pedirte otra.</p>
-            <button className="btn ghost sm" onClick={copiar}>{clave.copiado ? "Copiado ✓" : "Copiar mensaje de acceso"}</button>
+            {clave.correoEnviado ? (
+              <>
+                <p><b>{clave.nombre}</b>: le mandamos un correo a <b>{clave.email}</b> con el enlace para crear su contraseña.</p>
+                <p className="soft sm">Si no lo ve en unos minutos, que revise la carpeta de spam. Desde la lista puedes reenviarlo con “Enviar enlace”.</p>
+              </>
+            ) : (
+              <>
+                {clave.motivo && <p className="soft sm"><b>No pudimos mandar el correo.</b> {clave.motivo} La cuenta ya quedó creada con una contraseña temporal.</p>}
+                <p><b>{clave.nombre}</b>: contraseña temporal <code>{clave.password}</code></p>
+                <p className="soft sm">Se muestra solo esta vez. Mándasela por WhatsApp; puede cambiarla después o pedirte otra.</p>
+                <button className="btn ghost sm" onClick={copiar}>{clave.copiado ? "Copiado ✓" : "Copiar mensaje de acceso"}</button>
+              </>
+            )}
           </div>
         )}
       </section>
@@ -82,6 +99,7 @@ export default function Usuarios() {
                 <td>{u.rol !== "alumno" ? "" : u.aviso_version === AVISO_VERSION ? <span className="sm">Aceptado {fecha(u.aviso_aceptado)}</span> : <Badge tono="ambar">Pendiente</Badge>}</td>
                 <td className="acciones">{u.id !== perfil.id && <>
                   <Accion className="btn ghost sm" onClick={() => actualizar(u, { activo: !u.activo })}>{u.activo ? "Desactivar" : "Activar"}</Accion>
+                  <Accion className="btn ghost sm" onClick={() => enviarEnlace(u)}>Enviar enlace</Accion>
                   <Accion className="btn ghost sm" onClick={() => reiniciar(u)}>Nueva contraseña</Accion></>}</td></tr>
             ))}</tbody></table>
         )}

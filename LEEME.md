@@ -57,7 +57,8 @@ App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagn�
 **Administración**
 - Prospectos: el embudo del diagnóstico (reemplaza a `panel.html`), por origen, y marcar inscritos.
 - Pagos: cargos individuales o una mensualidad para todo un grupo, registrar pagos, ver vencidos; totales del mes.
-- Usuarios: crear alumnos, profesores y administradores (genera contraseña temporal), cambiar rol, desactivar, reiniciar contraseña.
+- Usuarios: crear alumnos, profesores y administradores (por correo o con contraseña temporal), cambiar rol, desactivar,
+  mandar el enlace de acceso por correo o generar otra contraseña temporal.
 - **Cupos y espera**: cuántos alumnos hay inscritos y cuántos en espera, por curso y por grupo, con los nombres
   (inscritos, por confirmar su pago y lista de espera), lugares libres y cuántas clases en línea lleva cada grupo esta semana.
   Incluye una **lista de espera** para anotar a quien quiere entrar a un curso lleno, cambiar su estado y avisarle por WhatsApp.
@@ -81,6 +82,8 @@ App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagn�
    supabase link --project-ref TU_PROJECT_REF
    supabase functions deploy crear-usuario
    ```
+   Vuelve a correr el último comando cada vez que cambie `supabase/functions/crear-usuario` o `_shared/acceso.ts`.
+   Los correos necesitan además el SMTP propio (ver "Cuentas y correos de acceso").
 4. **Configuración local.** Copia `.env.example` a `.env` y llena URL y clave anon.
    ```bash
    npm install
@@ -138,12 +141,58 @@ Funciones (ya desplegadas): `inscripcion` y `stripe-webhook`, con código compar
 
 Mientras no haya clave de Stripe, la página de inscripción muestra los grupos y ofrece inscribirse por WhatsApp.
 
-### Correos de acceso
-- Supabase > Authentication > URL Configuration: Site URL `https://englishwithbeatriz.com` y agrega esa URL en Redirect URLs.
-- **Importante:** el servidor de correo incluido en Supabase solo sirve para pruebas (envía pocos correos por hora
-  y puede limitarse a direcciones del equipo). Para alumnos reales configura un SMTP propio en
-  Authentication > Emails > SMTP Settings (por ejemplo Resend, Brevo o el correo de Google Workspace de la escuela).
-- Opcional: traduce las plantillas "Invite user" y "Reset password" en Authentication > Emails > Templates.
+### Cuentas y correos de acceso
+
+**Qué manda correo.** Todo sale por el servicio de correo (SMTP) de tu proyecto de Supabase:
+
+| Acción | Correo que recibe la persona |
+|---|---|
+| Se confirma el pago de un alumno nuevo (Inscripciones) | Invitación para crear su contraseña |
+| Administración > Usuarios > *Crear usuario* con la casilla "Mandarle un correo…" marcada | Invitación para crear su contraseña |
+| Administración > Usuarios > *Enviar enlace*; Inscripciones > *Reenviar correo* | Invitación (si aún no la usa) o enlace para recuperar la contraseña |
+| Pantalla de acceso > "¿Olvidaste tu contraseña?" | Enlace para crear una contraseña nueva |
+
+**Sin SMTP propio la plataforma no se rompe:** la cuenta se crea igual, la pantalla explica por qué no salió el
+correo y entrega una contraseña temporal para mandarla por WhatsApp. Pero el correo incluido en Supabase es solo de
+pruebas: únicamente escribe a los miembros de tu equipo y con un tope muy bajo por hora, así que para alumnos reales
+hay que hacer esto **una sola vez** (unos 20 minutos):
+
+1. **Servicio de correo.** Recomendado: [Resend](https://resend.com/docs/send-with-supabase-smtp) (también sirven Brevo,
+   Postmark o el correo de Google Workspace de la escuela). Crea la cuenta, agrega el dominio `englishwithbeatriz.com`
+   y copia en el panel donde compraste el dominio los registros DNS que te indique (SPF y DKIM; sin eso los correos
+   caen en spam). Crea una *API key*. **Apaga el rastreo de clics y aperturas**: reescribe los enlaces y los rompe.
+2. **Supabase > Authentication > Emails > SMTP Settings.** Activa *Enable custom SMTP* y llena: remitente
+   `acceso@englishwithbeatriz.com`, nombre `English with Beatriz`, host `smtp.resend.com`, puerto `465`, usuario
+   `resend`, contraseña = tu API key. La clave solo se pega ahí: no va en el repo, ni en `.env`, ni en un chat.
+3. **Authentication > URL Configuration.** Site URL `https://englishwithbeatriz.com`; en Redirect URLs agrega
+   `https://englishwithbeatriz.com/**`.
+4. **Authentication > Emails > Templates.** Pega `supabase/plantillas_correo/invitacion.html` en *Invite user*
+   (asunto: `Crea tu contraseña de English with Beatriz`) y `supabase/plantillas_correo/recuperar.html` en
+   *Reset password* (asunto: `Restablece tu contraseña de English with Beatriz`). Los proyectos gratuitos creados desde el
+   3 de junio de 2026 solo pueden editar plantillas con SMTP propio: por eso este paso va después del 2.
+5. **Authentication > Rate Limits.** Con SMTP propio, el tope queda en 30 correos por hora; súbelo si vas a inscribir
+   a muchos alumnos a la vez.
+6. **Prueba.** En `#/entrar` escribe tu correo de administración y toca "¿Olvidaste tu contraseña?": el correo debe llegar
+   en un minuto. Después crea un usuario de prueba (con otro correo tuyo) desde Administración > Usuarios.
+
+**Si un correo no llega**
+- La pantalla de Administración dice el motivo: *"solo envía a los miembros de tu equipo"* = falta el paso 2;
+  *"límite de correos por hora"* = paso 5; *"ya se le mandó hace menos de un minuto"* = espera un momento.
+- Revisa spam y que los registros DNS del paso 1 estén verificados en el servicio de correo.
+- *"El enlace ya expiró o ya se usó"*: los enlaces son de un solo uso y algunos correos de empresa los abren para
+  escanearlos y los gastan. Reenvía con *Enviar enlace*.
+- La función `crear-usuario` ya está desplegada en el proyecto; la versión de este repo agrega el envío de correo.
+  Para actualizarla: `supabase functions deploy crear-usuario`.
+
+**Entrar hoy mismo sin correo** (por ejemplo, tu primer acceso de administración). En Supabase > SQL Editor corre esto
+con tu correo y una contraseña que elijas (mínimo 8 caracteres; no la guardes en el repo):
+```sql
+update auth.users
+set encrypted_password = crypt('ESCRIBE-AQUI-TU-CONTRASEÑA', gen_salt('bf')),
+    email_confirmed_at = coalesce(email_confirmed_at, now())
+where email = 'tu@correo.mx';
+```
+Después entra en `#/entrar/administracion` con ese correo y contraseña.
 
 ## Embudo de contratación (v8)
 

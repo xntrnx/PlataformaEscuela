@@ -87,8 +87,7 @@ export default function Inscripciones() {
     } catch (e) { if (w) w.close(); throw e; }
   };
   const reenviarCorreo = async (s) => {
-    const { error: e } = await supabase.auth.resetPasswordForEmail(s.email, { redirectTo: SITIO + "/" });
-    if (e) throw new Error(e.message);
+    await invocar("crear-usuario", { accion: "enviar_enlace", id: s.alumno_id });
     alert(`Se reenvió el correo de acceso a ${s.email}.`);
   };
   const reintentar = async (s) => { await invocar("inscripcion", { accion: "reintentar", solicitud_id: s.id }); reload(); };
