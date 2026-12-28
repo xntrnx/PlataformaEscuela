@@ -181,8 +181,9 @@ hay que hacer esto **una sola vez** (unos 20 minutos):
 - Revisa spam y que los registros DNS del paso 1 estén verificados en el servicio de correo.
 - *"El enlace ya expiró o ya se usó"*: los enlaces son de un solo uso y algunos correos de empresa los abren para
   escanearlos y los gastan. Reenvía con *Enviar enlace*.
-- La función `crear-usuario` ya está desplegada en el proyecto; la versión de este repo agrega el envío de correo.
-  Para actualizarla: `supabase functions deploy crear-usuario`.
+- La función `crear-usuario` con envío de correo ya está desplegada en el proyecto (28 de dic. de 2026) y la migración
+  `schema_v9_docencia.sql` también está aplicada. Si cambias `crear-usuario` o `_shared/acceso.ts`, vuelve a desplegar:
+  `supabase functions deploy crear-usuario`.
 
 **Entrar hoy mismo sin correo** (por ejemplo, tu primer acceso de administración). En Supabase > SQL Editor corre esto
 con tu correo y una contraseña que elijas (mínimo 8 caracteres; no la guardes en el repo):
