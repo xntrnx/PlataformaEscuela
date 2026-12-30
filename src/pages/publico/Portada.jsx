@@ -24,7 +24,7 @@ export default function Portada() {
             <div>
               <p className="eyebrow entra">{ESCUELA.lema}</p>
               <h1 className="entra" style={{ "--d": "60ms" }}>Prepárate y <em>certifica tu inglés</em></h1>
-              <p className="lede entra" style={{ "--d": "120ms" }}>Clases de preparación para TOEFL, IELTS, Cambridge, TOEIC y más. En grupo o uno a uno.</p>
+              <p className="lede entra" style={{ "--d": "120ms" }}>Clases de preparación para IELTS, TOEFL, PTE, TOEIC y Cambridge B1 a C2. En grupo o uno a uno.</p>
               <div className="hero-acciones entra" style={{ "--d": "180ms" }}>
                 <Link to="/certificaciones" className="btn lg">Ver certificaciones <span className="flecha" aria-hidden="true">→</span></Link>
                 <Link to="/uno-a-uno" className="btn ghost lg">Clases 1 a 1</Link>

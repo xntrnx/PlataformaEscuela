@@ -3,7 +3,7 @@
 ## Qué hay en el dominio
 
 - `englishwithbeatriz.com/` → portada: qué ofrece la escuela, las certificaciones agrupadas por objetivo (cada etiqueta lleva a inscripción), clases 1 a 1 y tres razones.
-- `#/certificaciones` → catálogo de certificaciones con filtro por objetivo (`?para=extranjero|titulacion|trabajo|nivel`) y un botón *Inscribirme* en cada una. `#/cursos` redirige aquí.
+- `#/certificaciones` → catálogo de certificaciones con filtro por objetivo (`?para=extranjero|trabajo`) y un botón *Inscribirme* en cada una. `#/cursos` redirige aquí.
 - `#/uno-a-uno` → cómo funcionan las clases 1 a 1, para qué sirven y sus paquetes.
 - `#/metodo` → cómo funciona y lo que distingue a la escuela.
 - `#/diagnostico` → test de ubicación (14 preguntas del sitio original), resultado con medidor y certificaciones recomendadas para ese nivel. Registra de forma anónima en `eventos`.
