@@ -23,8 +23,6 @@ export const CERTIFICACIONES = [
 
   { id: "toefl-itp", meta: "titulacion", nombre: "TOEFL ITP", clave: "toefl itp", organismo: "ETS", resumen: "El que piden muchas universidades mexicanas para egreso, posgrado y becas." },
   { id: "cenni", meta: "titulacion", nombre: "CENNI", clave: "cenni", organismo: "SEP", resumen: "Constancia oficial de tu nivel de idioma. Te preparamos para el examen con el que la tramitas." },
-  { id: "exaver", meta: "titulacion", nombre: "EXAVER", clave: "exaver", organismo: "Universidad Veracruzana", resumen: "Exámenes de acreditación de inglés de la UV, por nivel." },
-  { id: "itep", meta: "titulacion", nombre: "iTEP", clave: "itep", organismo: "iTEP", resumen: "Examen en computadora que aceptan algunas instituciones y empresas." },
 
   { id: "toeic", meta: "trabajo", nombre: "TOEIC", clave: "toeic", organismo: "ETS", resumen: "Mide el inglés que se usa en el trabajo; lo piden muchas empresas." },
   { id: "linguaskill", meta: "trabajo", nombre: "Linguaskill", clave: "linguaskill", organismo: "Cambridge", resumen: "Examen en línea y adaptable que usan empresas y universidades." },
@@ -38,7 +36,6 @@ export const CERTIFICACIONES = [
   { id: "michigan", meta: "nivel", nombre: "Michigan (MET · ECCE · ECPE)", corto: "Michigan", clave: "michigan", organismo: "Michigan Language Assessment", resumen: "Certificaciones de Michigan de nivel intermedio a avanzado." },
   { id: "trinity", meta: "nivel", nombre: "Trinity ISE", clave: "trinity", organismo: "Trinity College London", resumen: "Integrated Skills in English: evalúa las habilidades de forma integrada." },
   { id: "oxford", meta: "nivel", nombre: "Oxford Test of English", corto: "Oxford Test", clave: "oxford test", organismo: "Oxford University Press", resumen: "Examen en línea que se presenta por módulos de habilidad." },
-  { id: "languagecert", meta: "nivel", nombre: "LanguageCert", clave: "languagecert", organismo: "LanguageCert", resumen: "Certificaciones internacionales por nivel, en centro o en línea." },
 ];
 
 export const AVISO_EXAMENES = "Te preparamos para el examen; no lo aplicamos ni emitimos el certificado. El costo del examen se paga aparte a la institución que lo aplica. Los nombres de los exámenes son marcas de sus titulares y no implican afiliación ni aval. Confirma qué examen y puntaje te piden antes de inscribirte.";
