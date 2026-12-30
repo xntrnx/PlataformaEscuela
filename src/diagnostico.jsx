@@ -6,6 +6,7 @@ export function DiagnosticoResumen({ d }) {
   if (!d) return <p className="soft">Sin diagnóstico.</p>;
   const filas = [
     ["Objetivo", d.objetivo],
+    ["Certificación que busca", d.certificacion || "Ninguna o sin definir"],
     ["Lo que quiere lograr", d.meta],
     ["Plazo", d.plazo + (d.evento ? ` · ${d.evento}` : "")],
     ["Nivel del test", d.nivel_test || "No hizo el test"],

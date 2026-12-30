@@ -3,7 +3,8 @@ import { HashRouter, Navigate, Route, Routes, Link, NavLink, useLocation } from 
 import { AuthProvider, useAuth } from "./auth";
 import { configurado, ESCUELA_NOMBRE } from "./supabase";
 import Portada from "./pages/publico/Portada";
-import Cursos from "./pages/publico/Cursos";
+import Certificaciones from "./pages/publico/Certificaciones";
+import UnoAUno from "./pages/publico/UnoAUno";
 import Metodo from "./pages/publico/Metodo";
 import Diagnostico from "./pages/publico/Diagnostico";
 import { Gracias } from "./pages/publico/Inscripcion";
@@ -99,7 +100,9 @@ function Rutas() {
   return (
     <Routes>
       <Route path="/" element={<Portada />} />
-      <Route path="/cursos" element={<Cursos />} />
+      <Route path="/certificaciones" element={<Certificaciones />} />
+      <Route path="/uno-a-uno" element={<UnoAUno />} />
+      <Route path="/cursos" element={<Navigate to="/certificaciones" replace />} />{/* enlace anterior */}
       <Route path="/metodo" element={<Metodo />} />
       <Route path="/diagnostico" element={<Diagnostico />} />
       <Route path="/aviso" element={<AvisoPublico />} />

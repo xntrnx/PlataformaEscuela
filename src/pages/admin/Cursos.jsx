@@ -2,6 +2,7 @@ import { useState } from "react";
 import { supabase, q } from "../../supabase";
 import { useAuth } from "../../auth";
 import { useLoad, Cargando, Fallo, Vacio, Accion } from "../../ui";
+import { CERTIFICACIONES, esDeCert } from "../../certificaciones";
 
 export default function Cursos() {
   const { perfil } = useAuth();
@@ -19,12 +20,26 @@ export default function Cursos() {
     setF({ nombre: "", descripcion: "", unidades: "" }); reload();
   };
 
+  const faltan = CERTIFICACIONES.filter((x) => !data.some((c) => esDeCert(c.nombre, x)));
+  const agregarCatalogo = async () => {
+    if (!window.confirm(`Se crearán ${faltan.length} cursos, uno por certificación del catálogo. Nadie queda inscrito ni se abre ningún grupo. ¿Continuar?`)) return;
+    await q(supabase.from("cursos").insert(faltan.map((x) => ({ escuela: perfil.escuela, nombre: x.nombre, descripcion: x.resumen }))));
+    reload();
+  };
+
   return (
     <>
+      {faltan.length > 0 && (
+        <section className="card">
+          <h2>Certificaciones del sitio</h2>
+          <p className="soft">{faltan.length} de {CERTIFICACIONES.length} certificaciones publicadas todavía no tienen curso. Créalos para poder abrirles grupos: el sitio relaciona cada grupo con su certificación por el nombre del curso.</p>
+          <Accion onClick={agregarCatalogo}>Agregar los {faltan.length} cursos que faltan</Accion>
+        </section>
+      )}
       <section className="card">
         <h2>Nuevo curso</h2>
         <div className="form-grid">
-          <label className="span2">Nombre<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} placeholder="Ej. Inglés conversacional A2" /></label>
+          <label className="span2">Nombre<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} placeholder="Ej. TOEFL iBT" /></label>
           <label className="span2">Descripción<input value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} /></label>
           <label className="span2">Unidades (una por línea, en orden)<textarea rows={5} value={f.unidades} onChange={(e) => setF({ ...f, unidades: e.target.value })} placeholder={"Presentarte y hablar de ti\nRutinas y horarios\nPasado: contar una historia"} /></label>
         </div>

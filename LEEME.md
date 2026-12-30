@@ -2,16 +2,21 @@
 
 ## Qué hay en el dominio
 
-- `englishwithbeatriz.com/` → portada mínima: una frase, **Inscríbete** y **Haz el test gratis**, los cuatro niveles (cada uno con su botón *Inscribirme*) y tres razones. Todo el detalle vive en páginas aparte.
-- `#/cursos` → catálogo: descripción completa de cada nivel, sus 4 módulos y el precio, con un botón *Inscribirme a …* por nivel (más clases 1 a 1 y Business English).
+- `englishwithbeatriz.com/` → portada: qué ofrece la escuela, las certificaciones agrupadas por objetivo (cada etiqueta lleva a inscripción), clases 1 a 1 y tres razones.
+- `#/certificaciones` → catálogo de certificaciones con filtro por objetivo (`?para=extranjero|titulacion|trabajo|nivel`) y un botón *Inscribirme* en cada una. `#/cursos` redirige aquí.
+- `#/uno-a-uno` → cómo funcionan las clases 1 a 1, para qué sirven y sus paquetes.
 - `#/metodo` → cómo funciona y lo que distingue a la escuela.
-- `#/diagnostico` → test de ubicación (14 preguntas del sitio original), resultado con medidor y curso recomendado. Registra de forma anónima en `eventos`.
-- `#/contratar` → proceso de inscripción. Los botones del sitio entran por aquí: `?curso=Básico|Intermedio|Avanzado|Proficiency` salta directo a elegir grupo de ese curso (los muestra primero) y `?servicio=particular` abre las clases 1 a 1.
+- `#/diagnostico` → test de ubicación (14 preguntas del sitio original), resultado con medidor y certificaciones recomendadas para ese nivel. Registra de forma anónima en `eventos`.
+- `#/contratar` → proceso de inscripción. Los botones del sitio entran por aquí: `?curso=<id>` (por ejemplo `toefl-ibt`, `b2-first`) salta directo a elegir grupo de esa certificación (los muestra primero; si no hay, ofrece 1 a 1 o avisar) y `?servicio=particular` abre las clases 1 a 1 (`&clases=8` preselecciona el paquete).
 - `#/entrar` (y `#/entrar/alumnos`, `/profesores`, `/administracion`) → inicio de sesión; en el menú del sitio es el botón **Acceso**.
 - Para medir campañas, comparte `englishwithbeatriz.com/?src=fb-enero#/diagnostico`.
 
-Contenido (niveles, textos cortos y largos, diferenciadores): `src/escuela.js`. Encabezado y pie: `src/pages/publico/Sitio.jsx`.
-**Colores y tipografía** están en un solo lugar: el bloque `:root` al inicio de `src/styles.css`. Si cambias esas variables, el sitio y la plataforma se actualizan completos.
+**Certificaciones:** `src/certificaciones.js` es la única lista (nombre, organismo, texto, objetivo). Para dejar de ofrecer una, borra su línea.
+Un grupo abierto aparece en una certificación cuando el **nombre de su curso** contiene la `clave` de esa certificación; el botón
+*Agregar los cursos que faltan* (Administración > Cursos) crea los cursos con esos nombres. El examen no está incluido en el precio
+y así lo dicen el sitio y el contrato.
+Datos de contacto y diferenciadores: `src/escuela.js`. Encabezado y pie: `src/pages/publico/Sitio.jsx`.
+**Colores y tipografía** (blanco y azul oscuro; rojo y verde solo para errores, aciertos y vencimientos) están en el bloque `:root` al inicio de `src/styles.css`. Si cambias esas variables, el sitio y la plataforma se actualizan completos. Las plantillas de `supabase/plantillas_correo/` llevan sus colores escritos aparte.
 
 ### Conectar el dominio
 1. En el repo que hoy sirve englishwithbeatriz.com (por ejemplo `Ingl-sconBety`): Settings > Pages > Custom domain → quítalo.
@@ -197,7 +202,7 @@ Después entra en `#/entrar/administracion` con ese correo y contraseña.
 
 ## Embudo de contratación (v8)
 
-- `#/contratar`: el prospecto elige **curso grupal** ($1,500 MXN por módulo-mes) o **clases particulares 1 a 1**
+- `#/contratar`: el prospecto elige **preparación en grupo** ($1,500 MXN por mes) o **clases particulares 1 a 1**
   ($700 MXN por clase). Grupal: elige grupo → datos → contrato → pago. 1 a 1: diagnóstico de necesidades a fondo →
   paquete de clases → datos → contrato → pago.
 - El contrato (`src/contratos.js`, versión `CONTRATO_VERSION`) se llena con los datos del alumno y se guarda una copia

@@ -99,7 +99,7 @@ function EditarGrupo({ g, datos, onCambio }) {
         <label>Horario<input defaultValue={g.horario ?? ""} placeholder="Ej. Sábados 10:00–12:00" onBlur={(e) => { const v = e.target.value.trim() || null; if (v !== g.horario) upd({ horario: v }).catch((x) => alert(x.message)); }} /></label>
         <label>Modalidad<select value={g.modalidad || ""} onChange={(e) => upd({ modalidad: e.target.value || null }).catch((x) => alert(x.message))}>
           <option value="">Sin definir</option><option value="en_linea">En línea</option><option value="presencial">Presencial</option><option value="mixta">Mixta</option></select></label>
-        <label>Precio por módulo-mes (MXN)<input type="number" min={0} step="0.01" defaultValue={g.precio ?? ""} onBlur={(e) => { const v = e.target.value === "" ? null : Number(e.target.value); if (v !== g.precio) upd({ precio: v }).catch((x) => alert(x.message)); }} /></label>
+        <label>Precio por mes (MXN)<input type="number" min={0} step="0.01" defaultValue={g.precio ?? ""} onBlur={(e) => { const v = e.target.value === "" ? null : Number(e.target.value); if (v !== g.precio) upd({ precio: v }).catch((x) => alert(x.message)); }} /></label>
         <label>Cupo (vacío = sin límite)<input type="number" min={1} defaultValue={g.cupo ?? ""} onBlur={(e) => { const v = e.target.value === "" ? null : Number(e.target.value); if (v !== g.cupo) upd({ cupo: v }).catch((x) => alert(x.message)); }} /></label>
         <label className="span2">Mostrar en la página de inscripción<select value={g.inscripcion_abierta ? "1" : "0"} onChange={(e) => {
           if (e.target.value === "1" && g.precio == null) { alert("Primero ponle precio al grupo."); return; }

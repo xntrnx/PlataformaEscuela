@@ -49,7 +49,7 @@ async function prepararContratacion(cliente: Db, body: Record<string, unknown>) 
     if (!g || g.tipo !== "grupal" || !g.activo || !g.inscripcion_abierta || g.precio == null) throw new Error("Ese grupo ya no tiene inscripciones abiertas");
     if (g.cupo && g.grupo_alumnos.length >= g.cupo) throw new Error("Ese grupo ya está lleno");
     grupo = g; escuela = g.escuela; monto = Number(g.precio);
-    descripcion = `Módulo-mes · ${(g.curso as { nombre?: string })?.nombre ?? ""} · ${g.nombre}`;
+    descripcion = `Mensualidad · ${(g.curso as { nombre?: string })?.nombre ?? ""} · ${g.nombre}`;
   } else {
     clases = Number(body.clases);
     if (!PAQUETES.includes(clases)) throw new Error("Paquete de clases inválido");

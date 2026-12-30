@@ -1,15 +1,16 @@
 import { Link } from "react-router-dom";
-import { ESCUELA, NIVELES, rutaInscripcion } from "../../escuela";
+import { ESCUELA } from "../../escuela";
+import { METAS, certsDeMeta, rutaInscripcion } from "../../certificaciones";
 import { peso, useTarifas } from "../../tarifas";
 import { Cabecera, CierreSitio, PieSitio } from "./Sitio";
 
-// La portada solo ayuda a decidir y a empezar: qué es, qué niveles hay y cómo inscribirse.
-// El detalle de cada curso está en /cursos y el método completo en /metodo.
+// La portada solo ayuda a decidir y a empezar: qué es, para qué certificaciones y cómo inscribirse.
+// El detalle vive en /certificaciones, /uno-a-uno y /metodo.
 
 const MOTIVOS = [
-  ["01", "Empiezas en tu nivel real", "Un test de ubicación decide tu curso, no la disponibilidad."],
+  ["01", "Enfocado en tu examen", "Practicas las habilidades y el formato que te van a evaluar."],
   ["02", "Tu voz también se evalúa", "Entregas audios y tu docente te devuelve comentarios concretos."],
-  ["03", "Ves tu avance", "Unidades, tareas y calificaciones siempre a la vista."],
+  ["03", "Ves tu avance", "Clases, entregas y calificaciones siempre a la vista."],
 ];
 
 export default function Portada() {
@@ -22,13 +23,13 @@ export default function Portada() {
           <div className="envoltura">
             <div>
               <p className="eyebrow entra">{ESCUELA.lema}</p>
-              <h1 className="entra" style={{ "--d": "60ms" }}>Aprende inglés con un plan <em>hecho para tu nivel</em></h1>
-              <p className="lede entra" style={{ "--d": "120ms" }}>Empieza con un diagnóstico, avanza módulo por módulo y mira tu progreso en cada paso.</p>
+              <h1 className="entra" style={{ "--d": "60ms" }}>Prepárate y <em>certifica tu inglés</em></h1>
+              <p className="lede entra" style={{ "--d": "120ms" }}>Clases de preparación para TOEFL, IELTS, Cambridge, TOEIC y más. En grupo o uno a uno.</p>
               <div className="hero-acciones entra" style={{ "--d": "180ms" }}>
-                <Link to="/contratar" className="btn lg">Inscríbete <span className="flecha" aria-hidden="true">→</span></Link>
-                <Link to="/diagnostico" className="btn ghost lg">Haz el test gratis</Link>
+                <Link to="/certificaciones" className="btn lg">Ver certificaciones <span className="flecha" aria-hidden="true">→</span></Link>
+                <Link to="/uno-a-uno" className="btn ghost lg">Clases 1 a 1</Link>
               </div>
-              <p className="hero-meta entra" style={{ "--d": "240ms" }}>Test gratis · 14 preguntas · resultado inmediato</p>
+              <p className="hero-meta entra" style={{ "--d": "240ms" }}>¿No sabes tu nivel? <Link to="/diagnostico">Haz el test gratis</Link> · 14 preguntas</p>
             </div>
             <div className="tarjeta-test entra" style={{ "--d": "200ms" }} aria-hidden="true">
               <div className="tt-cab"><span>Test de nivel</span><span>5 / 14</span></div>
@@ -41,38 +42,45 @@ export default function Portada() {
           </div>
         </section>
 
-        <section className="bloque papel" aria-labelledby="t-niveles">
+        <section className="bloque" aria-labelledby="t-metas">
           <div className="envoltura">
             <div className="bloque-cab">
-              <p className="eyebrow">Cursos</p>
-              <h2 id="t-niveles">Elige tu nivel</h2>
-              <p>Cada nivel son 4 módulos de un mes. Cada módulo cuesta {peso(tarifas.modulo)}.</p>
+              <p className="eyebrow">Certificaciones</p>
+              <h2 id="t-metas">¿Para qué la necesitas?</h2>
+              <p>Toca tu certificación para inscribirte. Preparación en grupo por {peso(tarifas.modulo)} al mes.</p>
             </div>
-            <div className="niveles-home">
-              {NIVELES.map((n, i) => (
-                <article className="nivel-card" key={n.nombre}>
-                  <span className="num">0{i + 1}</span>
-                  <h3>{n.nombre}</h3>
-                  <p>{n.resumen}</p>
-                  <Link to={rutaInscripcion(n)} className="btn oscuro" aria-label={`Inscribirme a ${n.nombre}`}>Inscribirme <span className="flecha" aria-hidden="true">→</span></Link>
+            <div className="metas-home">
+              {METAS.map((m) => (
+                <article className="meta-card" key={m.id}>
+                  <h3>{m.titulo}</h3>
+                  <p>{m.texto}</p>
+                  <ul className="cert-chips" aria-label={`Inscribirme: ${m.titulo}`}>
+                    {certsDeMeta(m.id).map((c) => (
+                      <li key={c.id}><Link to={rutaInscripcion(c)} aria-label={`Inscribirme a ${c.nombre}`}>{c.corto || c.nombre}</Link></li>
+                    ))}
+                  </ul>
+                  <Link to={`/certificaciones?para=${m.id}`} className="enlace-flecha" aria-label={`Ver detalles: ${m.titulo}`}>Ver detalles <span aria-hidden="true">→</span></Link>
                 </article>
               ))}
             </div>
             <div className="aparte">
-              <p><b>¿Prefieres atención personalizada?</b> Clases 1 a 1 desde {peso(tarifas.clase_particular)} por clase.</p>
-              <div className="aparte-enlaces">
-                <Link to="/contratar?servicio=particular" className="enlace-flecha">Clases 1 a 1 <span aria-hidden="true">→</span></Link>
-                <Link to="/cursos" className="enlace-flecha">Ver todos los cursos <span aria-hidden="true">→</span></Link>
+              <div>
+                <h3>Clases 1 a 1</h3>
+                <p>Un profesor solo para ti: tu examen, tu trabajo o una entrevista. {peso(tarifas.clase_particular)} por clase.</p>
+              </div>
+              <div className="hero-acciones">
+                <Link to="/contratar?servicio=particular" className="btn">Inscribirme 1 a 1 <span className="flecha" aria-hidden="true">→</span></Link>
+                <Link to="/uno-a-uno" className="btn ghost">Cómo funcionan</Link>
               </div>
             </div>
           </div>
         </section>
 
-        <section className="bloque" aria-labelledby="t-motivos">
+        <section className="bloque papel" aria-labelledby="t-motivos">
           <div className="envoltura">
             <div className="bloque-cab">
               <p className="eyebrow">Por qué funciona</p>
-              <h2 id="t-motivos">Medimos tu nivel. Tú ves cómo avanzas.</h2>
+              <h2 id="t-motivos">Meta clara, avance visible</h2>
             </div>
             <ul className="motivos">
               {MOTIVOS.map(([n, t, d]) => (
@@ -83,7 +91,7 @@ export default function Portada() {
           </div>
         </section>
 
-        <CierreSitio titulo="Empieza hoy" texto="Elige tu nivel e inscríbete en minutos, o descubre primero en qué nivel estás." />
+        <CierreSitio titulo="Empieza hoy" texto="Elige tu certificación o tus clases 1 a 1 e inscríbete en minutos." />
       </main>
       <PieSitio />
     </div>

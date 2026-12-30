@@ -4,7 +4,7 @@ import { useAuth } from "../../auth";
 import { ESCUELA, waLink } from "../../escuela";
 import { INICIO, LOGO } from "../../rutas";
 
-// Encabezado y pie compartidos por todas las páginas públicas (portada, cursos, método, test e inscripción).
+// Encabezado y pie compartidos por todas las páginas públicas (portada, certificaciones, clases 1 a 1, método, test e inscripción).
 // Un solo menú corto; el acceso de alumnos, profesores y administración vive en /entrar.
 
 export function Cabecera() {
@@ -37,7 +37,8 @@ export function Cabecera() {
         <button className="menu-boton" aria-expanded={abierto} aria-controls="menu-principal" onClick={() => setAbierto(!abierto)}>{abierto ? "Cerrar" : "Menú"}</button>
         <nav id="menu-principal" className={"menu" + (abierto ? " abierto" : "")} aria-label="Principal">
           <div className="menu-enlaces">
-            <NavLink to="/cursos">Cursos</NavLink>
+            <NavLink to="/certificaciones">Certificaciones</NavLink>
+            <NavLink to="/uno-a-uno">Clases 1 a 1</NavLink>
             <NavLink to="/metodo">Método</NavLink>
             <NavLink to="/diagnostico">Conoce tu nivel</NavLink>
           </div>
@@ -66,10 +67,11 @@ export function PieSitio() {
           <span>{ESCUELA.lema}</span>
         </div>
         <nav aria-label="Pie de página">
-          <Link to="/cursos">Cursos</Link>
+          <Link to="/certificaciones">Certificaciones</Link>
+          <Link to="/uno-a-uno">Clases 1 a 1</Link>
           <Link to="/metodo">Método</Link>
           <Link to="/diagnostico">Conoce tu nivel</Link>
-          <a href={waLink("Hola, quiero información de los cursos de inglés")} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          <a href={waLink("Hola, quiero información de las clases de inglés")} target="_blank" rel="noopener noreferrer">WhatsApp</a>
           {ESCUELA.instagram && <a href={ESCUELA.instagram} target="_blank" rel="noopener noreferrer">Instagram</a>}
           <Link to="/entrar">Acceso a la plataforma</Link>
         </nav>
@@ -83,7 +85,7 @@ export function PieSitio() {
   );
 }
 
-// Encabezado de las páginas internas del sitio (Cursos, Método): título grande y una frase
+// Encabezado de las páginas internas del sitio (Certificaciones, 1 a 1, Método): título grande y una frase
 export function EncabezadoPagina({ eyebrow, titulo, children }) {
   return (
     <section className="pag-cab">
@@ -99,7 +101,7 @@ export function EncabezadoPagina({ eyebrow, titulo, children }) {
 // Cierre con las dos acciones principales; se repite al final de cada página del sitio
 export function CierreSitio({ titulo, texto }) {
   return (
-    <section className="bloque papel cierre-sitio">
+    <section className="bloque cierre-sitio">
       <div className="envoltura">
         <h2>{titulo}</h2>
         <p>{texto}</p>

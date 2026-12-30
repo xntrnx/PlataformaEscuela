@@ -89,7 +89,7 @@ export async function completarInscripcion(db: SupabaseClient, solicitudId: stri
     }
 
     const hoy = new Date().toISOString().slice(0, 10);
-    const concepto = s.tipo === "grupal" ? `Módulo · ${grupoNombre}` : `Clases particulares 1 a 1 · ${s.clases} clase(s)`;
+    const concepto = s.tipo === "grupal" ? `Mensualidad · ${grupoNombre}` : `Clases particulares 1 a 1 · ${s.clases} clase(s)`;
     const { error: ep } = await db.from("pagos").insert({
       escuela: s.escuela, alumno_id: alumnoId, concepto: concepto.slice(0, 120), monto: s.monto, fecha_limite: hoy, pagado: hoy, metodo, referencia,
     });
