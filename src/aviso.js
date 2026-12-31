@@ -4,12 +4,12 @@
 import { ESCUELA_NOMBRE } from "./supabase";
 import { ESCUELA } from "./escuela";
 
-export const AVISO_VERSION = "2026-12";
-export const AVISO_FECHA = "3 de diciembre de 2026";
+export const AVISO_VERSION = "2026-12-b";
+export const AVISO_FECHA = "30 de diciembre de 2026";
 
 const env = import.meta.env;
-export const RESPONSABLE = env.VITE_RESPONSABLE || "NOMBRE O RAZÓN SOCIAL DEL RESPONSABLE";
-export const DOMICILIO = env.VITE_DOMICILIO || "CALLE, NÚMERO, COLONIA, C.P., CIUDAD, ESTADO";
+export const RESPONSABLE = env.VITE_RESPONSABLE || "englishwithbeatriz";
+export const DOMICILIO = env.VITE_DOMICILIO || "Calle Sur 24 número 27, San Agustín, Ecatepec, Estado de México";
 export const CORREO = env.VITE_CORREO_PRIVACIDAD || "";   // sin correo propio no se muestra ninguno
 export const TELEFONO = ESCUELA.whatsapp.replace(/^(52)(\d{2})(\d{4})(\d{4})$/, "+$1 $2 $3 $4");
 // Por dónde escribirle a la escuela: su correo si está configurado; si no, WhatsApp

@@ -114,7 +114,8 @@ La app compila, pero falta probarla contra tu proyecto real de Supabase.
 ## Aviso de privacidad para alumnos
 
 - Corre `supabase/schema_v3_aviso.sql` en el SQL Editor (después de `schema_v2.sql`).
-- Llena en el `.env` (y en los secretos del repo) `VITE_RESPONSABLE`, `VITE_DOMICILIO` y `VITE_CORREO_PRIVACIDAD`.
+- El responsable y el domicilio vienen en `src/aviso.js`; `VITE_RESPONSABLE` y `VITE_DOMICILIO` (en `.env` o en los secretos del repo)
+  los reemplazan. Sin `VITE_CORREO_PRIVACIDAD` no se muestra ningún correo: el aviso, el contrato y la página de pago remiten a WhatsApp.
 - La primera vez que un alumno entra, ve el aviso completo y tiene que aceptarlo para continuar.
   Si es menor de edad, lo acepta su madre, padre o tutor.
 - El aviso también se puede leer sin entrar en `#/aviso` (enlace en el login y al pie de cada página).
