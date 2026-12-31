@@ -1,14 +1,15 @@
 // Edge Function "inscripcion" (verify_jwt = false: los prospectos todavía no tienen cuenta)
 //  Públicas:
 //   - "config":   dice si el pago en línea (Stripe) está activo.
-//   - "checkout": registra la contratación con su contrato aceptado y abre el pago de Stripe.
-//   - "reservar": registra la contratación con su contrato y queda esperando transferencia.
+//   - "checkout": registra la contratación de un grupo con su contrato aceptado y abre el pago de Stripe.
+//   - "reservar": registra la contratación de un grupo con su contrato y queda esperando transferencia.
+//   - "registrar": alta de un alumno 1 a 1 sin pago (crea su cuenta); el precio se acuerda después.
 //  Solo administración (valida el token aquí):
 //   - "manual":     inscribe a quien pagó en efectivo o transferencia sin pasar por el embudo.
 //   - "confirmar":  confirma una transferencia recibida y completa la inscripción.
 //   - "reintentar": vuelve a procesar una inscripción pagada que tuvo un error.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { completarInscripcion, cors, json, sitio } from "../_shared/inscribir.ts";
+import { altaSinPago, completarInscripcion, cors, json, sitio } from "../_shared/inscribir.ts";
 
 const db = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 type Db = ReturnType<typeof db>;
@@ -16,7 +17,8 @@ const ESCUELA_PUBLICA = Deno.env.get("ESCUELA_CODIGO") || "EWB";
 const limpiar = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 const correoOk = (e: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 const METODOS = ["efectivo", "transferencia", "tarjeta", "oxxo", "otro"];
-const PAQUETES = [1, 4, 8, 12];
+// "registrar" crea cuentas sin cobrar: topes para que nadie lo use para llenar la plataforma o mandar correos en masa
+const REGISTROS_POR_HORA = 10, REGISTROS_POR_DIA = 30;
 
 async function adminDe(req: Request, cliente: Db) {
   const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
@@ -26,9 +28,8 @@ async function adminDe(req: Request, cliente: Db) {
   return yo && yo.rol === "admin" && yo.activo ? yo : null;
 }
 
-// Valida lo que mandó el embudo y calcula el monto con las tarifas y precios de la base
-async function prepararContratacion(cliente: Db, body: Record<string, unknown>) {
-  const tipo = body.tipo === "particular" ? "particular" : "grupal";
+// Datos de quien contrata o se registra: contacto, contrato aceptado y diagnóstico
+async function prepararDatos(cliente: Db, body: Record<string, unknown>) {
   const nombre = limpiar(body.nombre, 80), email = limpiar(body.email, 200).toLowerCase();
   const telefono = limpiar(body.telefono, 20).replace(/\D/g, "");
   const tutor = limpiar(body.tutor, 80) || null;
@@ -41,26 +42,6 @@ async function prepararContratacion(cliente: Db, body: Record<string, unknown>) 
   const contratoVersion = limpiar(body.contrato_version, 40);
   if (contratoTexto.length < 500 || !contratoVersion) throw new Error("Falta el contrato aceptado");
 
-  let escuela = ESCUELA_PUBLICA, grupo = null as null | Record<string, unknown>, clases: number | null = null, monto = 0, descripcion = "";
-  if (tipo === "grupal") {
-    const { data: g } = await cliente.from("grupos")
-      .select("id, nombre, escuela, precio, cupo, activo, inscripcion_abierta, tipo, curso:cursos(nombre), grupo_alumnos(alumno_id)")
-      .eq("id", limpiar(body.grupo_id, 40)).maybeSingle();
-    if (!g || g.tipo !== "grupal" || !g.activo || !g.inscripcion_abierta || g.precio == null) throw new Error("Ese grupo ya no tiene inscripciones abiertas");
-    if (g.cupo && g.grupo_alumnos.length >= g.cupo) throw new Error("Ese grupo ya está lleno");
-    grupo = g; escuela = g.escuela; monto = Number(g.precio);
-    descripcion = `Mensualidad · ${(g.curso as { nombre?: string })?.nombre ?? ""} · ${g.nombre}`;
-  } else {
-    clases = Number(body.clases);
-    if (!PAQUETES.includes(clases)) throw new Error("Paquete de clases inválido");
-    const { data: t } = await cliente.from("tarifas").select("monto").eq("escuela", escuela).eq("servicio", "clase_particular").single();
-    if (!t) throw new Error("Tarifa no configurada");
-    monto = Number(t.monto) * clases;
-    descripcion = `Clases particulares 1 a 1 · ${clases} clase(s)`;
-  }
-  // El contrato que vio el alumno debe tener el mismo total que calculamos aquí
-  if (Math.abs(Number(body.total) - monto) > 0.009) throw new Error("El precio cambió mientras contratabas. Recarga la página y revisa el contrato de nuevo.");
-
   const hace1h = new Date(Date.now() - 3600e3).toISOString();
   const { count } = await cliente.from("solicitudes_inscripcion").select("id", { count: "exact", head: true }).eq("email", email).gte("creado", hace1h);
   if ((count ?? 0) >= 5) throw new Error("Demasiados intentos. Espera un poco o escríbenos.");
@@ -68,11 +49,26 @@ async function prepararContratacion(cliente: Db, body: Record<string, unknown>) 
   // Examen diagnóstico (todos) y, en clases 1 a 1, las necesidades del alumno
   const diagnostico = body.diagnostico && typeof body.diagnostico === "object"
     ? JSON.parse(JSON.stringify(body.diagnostico).slice(0, 20000)) : null;
-  const fila = {
-    escuela, tipo, grupo_id: grupo?.id ?? null, clases, diagnostico, nombre, email, telefono, tutor_nombre: tutor, sesion, monto,
+  return {
+    diagnostico, nombre, email, telefono, tutor_nombre: tutor, sesion,
     contrato_version: contratoVersion, contrato_texto: contratoTexto, contrato_aceptado: new Date().toISOString(),
   };
-  return { fila, monto, descripcion, clases };
+}
+
+// Valida el grupo elegido y toma el precio de la base
+async function prepararContratacion(cliente: Db, body: Record<string, unknown>) {
+  if (body.tipo === "particular") throw new Error("Las clases 1 a 1 ya no se pagan en línea. Recarga la página para registrarte.");
+  const { data: g } = await cliente.from("grupos")
+    .select("id, nombre, escuela, precio, cupo, activo, inscripcion_abierta, tipo, curso:cursos(nombre), grupo_alumnos(alumno_id)")
+    .eq("id", limpiar(body.grupo_id, 40)).maybeSingle();
+  if (!g || g.tipo !== "grupal" || !g.activo || !g.inscripcion_abierta || g.precio == null) throw new Error("Ese grupo ya no tiene inscripciones abiertas");
+  if (g.cupo && g.grupo_alumnos.length >= g.cupo) throw new Error("Ese grupo ya está lleno");
+  const monto = Number(g.precio);
+  // El contrato que vio el alumno debe tener el mismo total que calculamos aquí
+  if (Math.abs(Number(body.total) - monto) > 0.009) throw new Error("El precio cambió mientras contratabas. Recarga la página y revisa el contrato de nuevo.");
+  const datos = await prepararDatos(cliente, body);
+  const fila = { ...datos, escuela: g.escuela as string, tipo: "grupal", grupo_id: g.id as string, clases: null, monto };
+  return { fila, monto, descripcion: `Mensualidad · ${(g.curso as { nombre?: string })?.nombre ?? ""} · ${g.nombre}` };
 }
 
 Deno.serve(async (req) => {
@@ -85,7 +81,26 @@ Deno.serve(async (req) => {
 
   if (body.accion === "config") return json({ stripe: Boolean(stripeKey) });
 
-  // ---------- Contratación desde el embudo ----------
+  // ---------- Alta 1 a 1 sin pago ----------
+  if (body.accion === "registrar") {
+    let datos;
+    try { datos = await prepararDatos(cliente, body); } catch (e) { return json({ error: (e as Error).message }, 400); }
+    for (const [horas, tope] of [[1, REGISTROS_POR_HORA], [24, REGISTROS_POR_DIA]]) {
+      const desde = new Date(Date.now() - horas * 3600e3).toISOString();
+      const { count, error } = await cliente.from("solicitudes_inscripcion").select("id", { count: "exact", head: true })
+        .eq("escuela", ESCUELA_PUBLICA).eq("tipo", "particular").gte("creado", desde);
+      if (error || (count ?? 0) >= tope) return json({ error: "Ahora mismo no podemos registrarte en línea. Escríbenos por WhatsApp y te damos de alta." }, 429);
+    }
+    const { data: sol, error } = await cliente.from("solicitudes_inscripcion")
+      .insert({ ...datos, escuela: ESCUELA_PUBLICA, tipo: "particular", grupo_id: null, clases: null, monto: 0, estado: "registrada" })
+      .select("id, escuela, tipo, grupo_id, clases, diagnostico, nombre, email, telefono, sesion, monto, estado").single();
+    if (error || !sol) return json({ error: "No se pudo completar el registro. Intenta de nuevo o escríbenos." }, 500);
+    await altaSinPago(cliente, sol);
+    // Misma respuesta exista o no el correo: no revelamos quién tiene cuenta
+    return json({ folio: sol.id.slice(0, 8) });
+  }
+
+  // ---------- Contratación de un grupo desde el embudo ----------
   if (body.accion === "checkout" || body.accion === "reservar") {
     let prep;
     try { prep = await prepararContratacion(cliente, body); } catch (e) { return json({ error: (e as Error).message }, 400); }

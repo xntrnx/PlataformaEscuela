@@ -322,15 +322,6 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .opcion-card p:not(.eyebrow){margin:0}
 @media(max-width:760px){.dos-col{grid-template-columns:minmax(0,1fr)}}
 
-/* Paquetes de clases 1 a 1 */
-.paquetes-sitio{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.paquete{display:grid;justify-items:center;gap:6px;text-align:center;text-decoration:none;border:1px solid var(--linea);border-radius:14px;padding:26px 14px;transition:background .15s,color .15s,border-color .15s}
-.sitio .paquete{color:var(--azul)}
-.paquete b{font:500 19px var(--serif)}.paquete span{font:500 clamp(20px,2.4vw,27px) var(--serif)}
-.paquete i{font-style:normal;font-weight:600;font-size:14px;margin-top:8px}
-.sitio .paquete:hover{background:var(--azul);border-color:var(--azul);color:var(--blanco)}
-@media(max-width:700px){.paquetes-sitio{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
 /* Cierre */
 .cierre-sitio{text-align:center}
 .cierre-sitio h2{font-size:clamp(32px,5vw,56px);line-height:1.04;letter-spacing:-.025em;margin:0 auto 16px;max-width:18ch}
@@ -445,8 +436,7 @@ td.acciones{display:table-cell}td.acciones>*{margin:3px 6px 3px 0}
 .servicio:hover{border-color:var(--azul)}.servicio.si{border-color:var(--azul);background:var(--seleccion)}
 .servicio .eyebrow{margin:0}.servicio b{font:500 30px/1.1 var(--serif)}.servicio b small{font:400 14px var(--sans);color:var(--tinta-2)}
 .servicio>span:not(.eyebrow){color:var(--tinta-2)}.servicio .servicio-cta{color:var(--acento)!important;font-weight:600}
-.paquetes{grid-template-columns:repeat(4,minmax(0,1fr))}.paquetes .servicio{text-align:center;justify-items:center}
-@media(max-width:700px){.servicios{grid-template-columns:minmax(0,1fr)}.paquetes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.servicios{grid-template-columns:minmax(0,1fr)}}
 .incluye{columns:2;gap:24px;color:var(--tinta-2);padding-left:18px;margin:0 0 20px}.incluye li{margin-bottom:6px;break-inside:avoid}
 @media(max-width:600px){.incluye{columns:1}}
 .pregunta{border-top:1px solid var(--linea);padding:20px 0 6px}

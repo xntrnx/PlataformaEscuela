@@ -4,7 +4,7 @@ import { supabase } from "../../supabase";
 import { ESCUELA, TARIFAS_POR_DEFECTO, TRANSFERENCIA, waLink } from "../../escuela";
 import { AVISO_EXAMENES, CERTIFICACIONES, CERTS_POR_NIVEL, certPorId, esDeCert } from "../../certificaciones";
 import { CORREO } from "../../aviso";
-import { contrato, contratoATexto, CONTRATO_VERSION, DURACION_CLASE_MIN, PAQUETES } from "../../contratos";
+import { contrato, contratoATexto, CONTRATO_VERSION, DURACION_CLASE_MIN } from "../../contratos";
 import { fecha, dinero } from "../../ui";
 import { Cabecera, PieSitio } from "./Sitio";
 import { MINUTOS, TOTAL, Pregunta, PorArea, calificar, guardarExamen, leerExamen, lecturaNueva } from "../../test-nivel";
@@ -48,7 +48,6 @@ export default function Contratar() {
   const [tarifas, setTarifas] = useState(TARIFAS_POR_DEFECTO);
   const [stripe, setStripe] = useState(false);
   const [grupoId, setGrupoId] = useState("");
-  const [clases, setClases] = useState(() => (PAQUETES.includes(Number(params.get("clases"))) ? Number(params.get("clases")) : 4));
   const [diag, setDiag] = useState(() => {
     if (cert) return { ...DIAG_INICIAL, certificacion: cert.nombre, objetivo: "Examen o certificación" };
     const objetivo = { business: "Trabajo o ascenso", scholar: "Estudios o posgrado" }[params.get("perfil")];
@@ -81,14 +80,15 @@ export default function Contratar() {
   const sinGrupo = Boolean(grupos) && (cert ? !grupos.some((g) => esDeCert(g.curso, cert)) : !grupos.length);
   const lista = (grupos || []).slice().sort((a, b) => Number(recomendado(b)) - Number(recomendado(a)));
   const grupo = lista.find((g) => g.id === grupoId);
-  const precioUnitario = servicio === "grupal" ? Number(grupo?.precio ?? tarifas.modulo) : tarifas.clase_particular;
-  const total = servicio === "grupal" ? precioUnitario : precioUnitario * clases;
+  // En 1 a 1 no hay precio aquí: se registra sin pagar y se acuerda después
+  const precioUnitario = servicio === "grupal" ? Number(grupo?.precio ?? tarifas.modulo) : null;
+  const total = precioUnitario;
 
-  const pasos = servicio === "particular" ? ["Servicio", "Examen", "Necesidades", "Paquete", "Tus datos", "Contrato", "Pago"] : ["Servicio", "Examen", "Tu grupo", "Tus datos", "Contrato", "Pago"];
+  const pasos = servicio === "particular" ? ["Servicio", "Examen", "Necesidades", "Tus datos", "Contrato", "Registro"] : ["Servicio", "Examen", "Tu grupo", "Tus datos", "Contrato", "Pago"];
   const nombrePaso = pasos[paso];
   const secciones = contrato({
     tipo: servicio, nombre: datos.nombre.trim(), email: datos.email.trim(), telefono: datos.telefono.replace(/\D/g, ""),
-    tutor: datos.menor ? datos.tutor.trim() : "", grupo, clases, precioUnitario, total, fecha: hoy,
+    tutor: datos.menor ? datos.tutor.trim() : "", grupo, precioUnitario, total, fecha: hoy,
   });
 
   function validar() {
@@ -118,17 +118,18 @@ export default function Contratar() {
   async function pagar() {
     setMsg("");
     setBusy(true);
+    const particular = servicio === "particular";
     const body = {
-      accion: metodo === "tarjeta" ? "checkout" : "reservar", tipo: servicio, grupo_id: grupo?.id ?? null, clases: servicio === "particular" ? clases : null,
-      diagnostico: servicio === "particular" ? { ...diag, examen } : { examen },
+      accion: particular ? "registrar" : metodo === "tarjeta" ? "checkout" : "reservar", tipo: servicio,
+      ...(particular ? { diagnostico: { ...diag, examen } } : { grupo_id: grupo?.id ?? null, total, diagnostico: { examen } }),
       nombre: datos.nombre.trim(), email: datos.email.trim(), telefono: datos.telefono.replace(/\D/g, ""), tutor: datos.menor ? datos.tutor.trim() : null,
-      sesion, total, acepto_contrato: true, acepto_aviso: true, contrato_version: CONTRATO_VERSION, contrato_texto: contratoATexto(secciones),
+      sesion, acepto_contrato: true, acepto_aviso: true, contrato_version: CONTRATO_VERSION, contrato_texto: contratoATexto(secciones),
     };
     const { data, error } = await supabase.functions.invoke("inscripcion", { body });
     if (error) { setBusy(false); return setMsg(await errorDeFuncion(error)); }
     if (data?.url) { window.location.href = data.url; return; }
     setBusy(false);
-    setReserva(data);
+    setReserva({ ...data, registro: particular });
   }
 
   const Check = ({ items, valor, onChange, max }) => (
@@ -157,6 +158,28 @@ export default function Contratar() {
     }, 200);
   };
   const repetirExamen = () => { guardarExamen(null); setExamen(null); setExResp(Array(TOTAL).fill(null)); setExPaso(0); };
+
+  // ---------- Pantalla final del registro 1 a 1 (sin pago) ----------
+  if (reserva?.registro) {
+    const folio = String(reserva.folio || "").toUpperCase();
+    return (
+      <div className="sitio"><Cabecera />
+        <main className="test" style={{ maxWidth: 760 }}>
+          <p className="test-paso">Registro recibido · Folio {folio}</p>
+          <h1 ref={titulo} tabIndex={-1} style={{ fontSize: "clamp(30px,5vw,44px)", margin: "12px 0 14px" }}>Listo, <em>ya quedaste registrado</em></h1>
+          <p className="soft">No se te cobró nada. La escuela revisa tu diagnóstico y te contacta por WhatsApp para acordar tus clases y el precio según lo que necesitas.</p>
+          <div className="curso-sugerido">
+            <h3>Tu acceso a la plataforma</h3>
+            <p>Si es tu primera vez, en unos minutos llega a <b>{datos.email.trim()}</b> un correo para crear tu contraseña (revisa también spam). Si no llega o ya tenías cuenta, la escuela te ayuda a entrar cuando te contacte.</p>
+          </div>
+          <div className="hero-acciones">
+            <a className="btn" href={waLink(`Hola, soy ${datos.nombre.trim()}. Me registré en clases 1 a 1 (folio ${folio}) y quiero acordar mi plan.`)} target="_blank" rel="noopener noreferrer">Escribir a la escuela por WhatsApp</a>
+            <button className="btn ghost" onClick={() => window.print()}>Imprimir mi contrato</button>
+          </div>
+          <ContratoImprimible secciones={secciones} />
+        </main><PieSitio /></div>
+    );
+  }
 
   // ---------- Pantalla final cuando se reservó por transferencia ----------
   if (reserva) {
@@ -210,8 +233,8 @@ export default function Contratar() {
               </button>
               <button type="button" className={"servicio" + (servicio === "particular" ? " si" : "")} onClick={() => elegirServicio("particular")}>
                 <span className="eyebrow">Clases 1 a 1</span>
-                <b>{dinero(tarifas.clase_particular)} <small>por clase de {DURACION_CLASE_MIN} min</small></b>
-                <span>Un profesor altamente capacitado solo para ti. Además del examen, nos cuentas a fondo qué necesitas para diseñar tu estrategia pedagógica.</span>
+                <b>A tu medida <small>sesiones de {DURACION_CLASE_MIN} min</small></b>
+                <span>Un profesor altamente capacitado solo para ti. Además del examen, nos cuentas a fondo qué necesitas. Te registras sin pagar y el precio se acuerda contigo según tus objetivos.</span>
                 <span className="servicio-cta">Elegir clases 1 a 1 →</span>
               </button>
             </div>
@@ -323,22 +346,6 @@ export default function Contratar() {
           </section>
         )}
 
-        {nombrePaso === "Paquete" && (
-          <section className="fade">
-            <p className="test-paso">Clases 1 a 1 · {dinero(tarifas.clase_particular)} por clase</p>
-            <h1 ref={titulo} tabIndex={-1} className="embudo-h1">¿Cuántas clases quieres contratar?</h1>
-            <p className="soft">Con {diag.porSemana} clase(s) por semana, un mes son {Number(diag.porSemana) * 4} clases. Las clases se toman dentro de los 90 días siguientes al pago.</p>
-            <div className="servicios paquetes">
-              {PAQUETES.map((n) => (
-                <button type="button" key={n} className={"servicio" + (clases === n ? " si" : "")} onClick={() => setClases(n)}>
-                  {n === Number(diag.porSemana) * 4 && <span className="eyebrow">Un mes a tu ritmo</span>}
-                  <b>{n} {n === 1 ? "clase" : "clases"}</b><span>{dinero(n * tarifas.clase_particular)}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
         {nombrePaso === "Tus datos" && (
           <section className="fade datos">
             <p className="test-paso">Tus datos</p>
@@ -367,12 +374,25 @@ export default function Contratar() {
           </section>
         )}
 
+        {nombrePaso === "Registro" && (
+          <section className="fade">
+            <p className="test-paso">Registro</p>
+            <h1 ref={titulo} tabIndex={-1} className="embudo-h1">Confirma tu registro</h1>
+            <div className="resumen">
+              <div><small>Servicio</small><b>Clases particulares 1 a 1</b></div>
+              <div><small>Alumno</small><b>{datos.nombre}</b><span>{datos.email}</span></div>
+              <div><small>Precio</small><b className="total">Por acordar</b></div>
+            </div>
+            <p className="soft">Hoy no pagas nada. Creamos tu cuenta, la escuela te contacta y acuerdan juntos cuántas clases, en qué horario y a qué precio.</p>
+          </section>
+        )}
+
         {nombrePaso === "Pago" && (
           <section className="fade">
             <p className="test-paso">Pago</p>
             <h1 ref={titulo} tabIndex={-1} className="embudo-h1">Confirma y paga</h1>
             <div className="resumen">
-              <div><small>Servicio</small><b>{servicio === "grupal" ? `${grupo?.curso} · ${grupo?.nombre}` : `Clases particulares 1 a 1 · ${clases} ${clases === 1 ? "clase" : "clases"}`}</b></div>
+              <div><small>Servicio</small><b>{grupo?.curso} · {grupo?.nombre}</b></div>
               <div><small>Alumno</small><b>{datos.nombre}</b><span>{datos.email}</span></div>
               <div><small>Total</small><b className="total">{dinero(total)}</b></div>
             </div>
@@ -394,8 +414,10 @@ export default function Contratar() {
         {paso > 0 && !(nombrePaso === "Examen" && !examen) && (
           <div className="resumen-pago">
             <button type="button" className="btn ghost" onClick={atras} disabled={busy}>← Atrás</button>
-            <div style={{ textAlign: "right" }}><small>Total</small><b>{servicio === "grupal" && !grupo ? "—" : dinero(total)}</b></div>
-            {nombrePaso === "Pago"
+            <div style={{ textAlign: "right" }}><small>{servicio === "grupal" ? "Total" : "Precio"}</small><b>{servicio !== "grupal" ? "Por acordar" : !grupo ? "—" : dinero(total)}</b></div>
+            {nombrePaso === "Registro"
+              ? <button className="btn xl" onClick={pagar} disabled={busy}>{busy ? "Registrando…" : "Registrarme"}</button>
+              : nombrePaso === "Pago"
               ? <button className="btn xl" onClick={pagar} disabled={busy}>{busy ? "Procesando…" : metodo === "tarjeta" ? "Pagar e inscribirme" : "Contratar y ver datos de pago"}</button>
               : <button className="btn xl" onClick={siguiente}>Continuar</button>}
           </div>

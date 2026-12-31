@@ -16,7 +16,7 @@ drop policy if exists p8_tar_sel on public.tarifas;
 create policy p8_tar_sel on public.tarifas for select to authenticated using (escuela = public.mi_escuela());
 drop policy if exists p8_tar_all on public.tarifas;
 create policy p8_tar_all on public.tarifas for all to authenticated using (public.es_admin(escuela)) with check (public.es_admin(escuela));
-insert into public.tarifas values ('EWB','modulo',1500), ('EWB','clase_particular',700) on conflict do nothing;
+insert into public.tarifas values ('EWB','modulo',1500) on conflict do nothing;  -- las clases 1 a 1 son a convenir (v11)
 
 -- Grupos: tipo (grupal o particular), horario y modalidad; precio por defecto = un módulo-mes
 alter table public.grupos add column if not exists tipo text not null default 'grupal' check (tipo in ('grupal','particular'));
@@ -58,7 +58,7 @@ alter table public.solicitudes_inscripcion add column if not exists contrato_tex
 alter table public.solicitudes_inscripcion add column if not exists contrato_aceptado timestamptz;
 alter table public.solicitudes_inscripcion drop constraint if exists solicitud_servicio_valido;
 alter table public.solicitudes_inscripcion add constraint solicitud_servicio_valido check (
-  (tipo = 'grupal' and grupo_id is not null) or (tipo = 'particular' and clases is not null)
+  (tipo = 'grupal' and grupo_id is not null) or tipo = 'particular'
 );
 
 -- El test registra cuando alguien empieza a contratar

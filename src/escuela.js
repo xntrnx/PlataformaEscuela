@@ -14,7 +14,7 @@ export const ESCUELA = {
 export const waLink = (texto) => `https://wa.me/${ESCUELA.whatsapp}?text=${encodeURIComponent(texto)}`;
 
 // Precios que se muestran mientras cargan los reales de la base (tabla tarifas)
-export const TARIFAS_POR_DEFECTO = { modulo: 1500, clase_particular: 700 };
+export const TARIFAS_POR_DEFECTO = { modulo: 1500 };  // las clases 1 a 1 son a convenir
 
 // Datos para pago por transferencia (se muestran al reservar). Llénalos en el .env o en los secretos del repo.
 export const TRANSFERENCIA = {

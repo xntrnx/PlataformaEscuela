@@ -4,10 +4,9 @@
 import { ESCUELA } from "./escuela";
 import { RESPONSABLE, DOMICILIO, CORREO, TELEFONO, CONTACTO } from "./aviso";
 
-export const CONTRATO_VERSION = "2026-12-c";
+export const CONTRATO_VERSION = "2026-12-d";
 export const DURACION_CLASE_MIN = 60;      // minutos por clase particular
 export const VIGENCIA_PARTICULAR_DIAS = 90; // días para tomar las clases particulares pagadas
-export const PAQUETES = [1, 4, 8, 12];      // debe coincidir con la función "inscripcion"
 
 const $ = (n) => Number(n || 0).toLocaleString("es-MX", { style: "currency", currency: "MXN" });
 const fechaLarga = (d) => (d ? new Date(d.length === 10 ? d + "T12:00:00" : d).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" }) : "por confirmar");
@@ -15,7 +14,8 @@ const MODALIDAD = { presencial: "presencial", en_linea: "en línea", mixta: "mix
 
 /**
  * d = { tipo: "grupal" | "particular", nombre, email, telefono, tutor,
- *       grupo: { curso, nombre, horario, modalidad, inicio }, clases, precioUnitario, total, fecha }
+ *       grupo: { curso, nombre, horario, modalidad, inicio }, precioUnitario, total, fecha }
+ * En clases 1 a 1 no hay precio ni número de clases: se acuerdan después del registro.
  * Devuelve [titulo, [párrafos]] por cláusula.
  */
 export function contrato(d) {
@@ -31,13 +31,13 @@ export function contrato(d) {
         "Incluye: las clases del mes, materiales de estudio en formato digital (PDF) en la plataforma, tareas con retroalimentación (incluidas tareas orales en audio), ejercicios de práctica de examen y seguimiento de avance en la plataforma.",
       ]
     : [
-        `Clases particulares de inglés, modalidad uno a uno, con un profesor asignado por el Prestador: ${d.clases} clase(s) de ${DURACION_CLASE_MIN} minutos cada una.`,
+        `Clases particulares de inglés, modalidad uno a uno, con un profesor asignado por el Prestador, en sesiones de ${DURACION_CLASE_MIN} minutos. El número de clases se acuerda junto con el precio (cláusula cuarta).`,
         "Incluye: análisis del diagnóstico de necesidades que el Alumno contestó al contratar, diseño de una estrategia pedagógica personalizada con base en sus objetivos, materiales digitales en la plataforma y seguimiento de avance.",
-        `Las clases se agendan de común acuerdo y deben tomarse dentro de los ${VIGENCIA_PARTICULAR_DIAS} días naturales siguientes a la fecha de pago.`,
+        `Las clases se agendan de común acuerdo y deben tomarse dentro de los ${VIGENCIA_PARTICULAR_DIAS} días naturales siguientes a la fecha de cada pago.`,
       ];
   const precio = grupal
     ? `${$(d.precioUnitario)} por mes. Total a pagar por este contrato: ${$(d.total)}.`
-    : `${$(d.precioUnitario)} por clase. Total a pagar por ${d.clases} clase(s): ${$(d.total)}.`;
+    : "El precio y el número de clases se determinan según los objetivos y necesidades del Alumno. El Prestador lo contactará para acordarlos y le informará el total por escrito (correo o WhatsApp) antes de cualquier pago. El registro en la plataforma no genera cobro ni obliga a contratar: la obligación de pago surge solo cuando el Alumno acepta por escrito el precio informado.";
 
   return [
     ["Partes", [
@@ -57,7 +57,7 @@ export function contrato(d) {
       "El precio es en moneda nacional e incluye los impuestos aplicables. El pago se realiza por adelantado mediante tarjeta, pago en tienda OXXO o transferencia bancaria. El lugar o las clases se confirman cuando el pago queda acreditado.",
       grupal
         ? "Los meses siguientes del curso se contratan y pagan por separado antes de su inicio, con el precio vigente en ese momento. El Prestador avisará cualquier cambio de precio con al menos 30 días naturales de anticipación."
-        : "Las clases adicionales se contratan y pagan por separado, con el precio vigente al momento de contratarlas.",
+        : "Las clases adicionales se acuerdan y pagan por separado.",
     ]],
     ["Quinta. Obligaciones del Prestador", [
       "Impartir los servicios con personal capacitado en la enseñanza del inglés; proporcionar los materiales digitales y el acceso a la plataforma; informar al Alumno sobre su avance y calificaciones; respetar los horarios convenidos y reponer, sin costo, cualquier clase que el propio Prestador cancele.",
@@ -69,7 +69,7 @@ export function contrato(d) {
         : "Para reprogramar una clase particular, el Alumno debe avisar con al menos 24 horas de anticipación. Si no asiste sin aviso, la clase se considera impartida.",
     ]],
     ["Séptima. Cancelación y reembolsos", [
-      "El Alumno puede revocar este contrato sin responsabilidad dentro de los cinco (5) días hábiles siguientes a su aceptación, siempre que el servicio no haya comenzado, y se le reembolsará íntegramente lo pagado.",
+      `El Alumno puede revocar este contrato sin responsabilidad dentro de los cinco (5) días hábiles siguientes a ${grupal ? "su aceptación" : "que acepte el precio"}, siempre que el servicio no haya comenzado, y se le reembolsará íntegramente lo pagado.`,
       grupal
         ? "Una vez iniciado el mes contratado no procede reembolso de ese mes, salvo que el Prestador no imparta el servicio o lo modifique de forma sustancial (por ejemplo, cambio de horario o modalidad no aceptado por el Alumno), en cuyo caso se reembolsará la parte no impartida. Si el grupo no se abre por falta de cupo mínimo, se reembolsará el total."
         : "Las clases pagadas y no impartidas por causa del Prestador se reembolsan. Las clases que el Alumno no programe dentro de la vigencia pactada vencen sin reembolso.",

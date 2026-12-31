@@ -2,6 +2,7 @@
 // Crea (o reutiliza) la cuenta del alumno, lo inscribe (grupo o plan 1 a 1), registra el pago,
 // marca al prospecto como inscrito y le manda el correo para crear su contraseña.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { invitarPorCorreo } from "./acceso.ts";
 
 export const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -48,6 +49,28 @@ async function inscribirParticular(db: SupabaseClient, s: Solicitud, alumnoId: s
   await db.from("grupo_alumnos").insert({ grupo_id: g.data.id, alumno_id: alumnoId });
   const p = await db.from("planes_particulares").insert({ escuela: s.escuela, alumno_id: alumnoId, grupo_id: g.data.id, clases_contratadas: s.clases ?? 0, diagnostico: s.diagnostico ?? null });
   if (p.error) throw new Error(p.error.message);
+}
+
+// Alta de un alumno 1 a 1 SIN pago: el precio y las clases se acuerdan después con la escuela.
+// La dispara un visitante sin sesión, así que nunca toca una cuenta que ya exista: eso lo revisa la administración.
+export async function altaSinPago(db: SupabaseClient, s: Solicitud) {
+  const anotar = (cambios: Record<string, unknown>) => db.from("solicitudes_inscripcion").update(cambios).eq("id", s.id);
+  try {
+    const { data: existente, error } = await db.rpc("usuario_por_correo", { correo: s.email });
+    if (error) throw new Error(error.message);
+    if (existente) {
+      await anotar({ error: "Ese correo ya tenía cuenta. Si es de un alumno, crea su grupo en Grupos > Alumno 1 a 1." });
+      return;
+    }
+    const cuenta = await invitarPorCorreo(db, s.email, s.nombre);
+    const p = await db.from("perfiles").insert({ id: cuenta.id, escuela: s.escuela, rol: "alumno", nombre: s.nombre });
+    if (p.error) throw new Error(p.error.message);
+    await inscribirParticular(db, { ...s, clases: 0 }, cuenta.id);
+    await anotar({ alumno_id: cuenta.id, correo_enviado: cuenta.correoEnviado });
+  } catch (e) {
+    // El registro queda guardado para que la administración lo atienda a mano
+    await anotar({ error: String((e as Error).message).slice(0, 500) });
+  }
 }
 
 export async function completarInscripcion(db: SupabaseClient, solicitudId: string, metodo: string, referencia: string | null) {

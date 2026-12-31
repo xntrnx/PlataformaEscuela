@@ -9,7 +9,7 @@ import Cupos from "./Cupos";
 
 const SECCIONES = {
   prospectos: ["Prospectos", "Quién hizo el test de nivel, quién escribió por WhatsApp y quién se inscribió.", Prospectos],
-  inscripciones: ["Inscripciones", "Alumnos que pagaron en línea o que inscribiste a mano, y su acceso a la plataforma.", Inscripciones],
+  inscripciones: ["Inscripciones", "Inscripciones pagadas, registros 1 a 1 por acordar y su acceso a la plataforma.", Inscripciones],
   cupos: ["Cupos y espera", "Cuántos alumnos hay inscritos y cuántos en espera, por curso y por grupo.", Cupos],
   pagos: ["Pagos", "Cargos, cobros y adeudos de los alumnos.", Pagos],
   usuarios: ["Usuarios", "Alumnos, profesores y personal con acceso a la plataforma.", Usuarios],

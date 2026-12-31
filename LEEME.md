@@ -78,7 +78,7 @@ App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagn�
 ## Puesta en marcha
 
 1. **Base de datos.** En Supabase > SQL Editor corre, en este orden:
-   `supabase/schema.sql`, `schema_v2.sql`, `schema_v3_aviso.sql`, `schema_v4_test.sql` `schema_v5_seguridad.sql`, `schema_v6_recursos.sql`, `schema_v7_inscripciones.sql`, `schema_v8_contratacion.sql`, `schema_v9_docencia.sql` y `schema_v10_unidades.sql`.
+   `supabase/schema.sql`, `schema_v2.sql`, `schema_v3_aviso.sql`, `schema_v4_test.sql` `schema_v5_seguridad.sql`, `schema_v6_recursos.sql`, `schema_v7_inscripciones.sql`, `schema_v8_contratacion.sql`, `schema_v9_docencia.sql`, `schema_v10_unidades.sql` y `schema_v11_precio_a_convenir.sql`.
    Se puede volver a correr sin romper nada.
 2. **Tu usuario admin.** Authentication > Users > Add user (con tu correo). Luego en SQL Editor:
    ```sql
@@ -209,17 +209,21 @@ Después entra en `#/entrar/administracion` con ese correo y contraseña.
 ## Embudo de contratación (v8)
 
 - `#/contratar`: el prospecto elige **preparación en grupo** ($1,500 MXN por mes) o **clases particulares 1 a 1**
-  ($700 MXN por clase). Grupal: elige grupo → datos → contrato → pago. 1 a 1: diagnóstico de necesidades a fondo →
-  paquete de clases → datos → contrato → pago.
+  (precio a convenir). Grupal: elige grupo → datos → contrato → pago. 1 a 1: examen y diagnóstico de necesidades →
+  datos → contrato → **registro sin pago**: se crea su cuenta y la escuela lo contacta para acordar clases y precio.
 - El contrato (`src/contratos.js`, versión `CONTRATO_VERSION`) se llena con los datos del alumno y se guarda una copia
   exacta del texto aceptado en cada solicitud. Se puede imprimir o guardar como PDF. **Modelo para revisión legal.**
 - Pago con tarjeta u OXXO (Stripe, cuando esté activo) o por **transferencia**: se genera un folio y la
   administración confirma el pago en Administración > Inscripciones.
 - Las tarifas viven en la tabla `tarifas` (el servidor calcula los montos ahí). Los datos bancarios para
   transferencia van en `VITE_BANCO`, `VITE_TITULAR` y `VITE_CLABE`.
-- 1 a 1: al confirmarse el pago se crea un grupo privado y un plan con el diagnóstico. La administración le asigna
-  profesor en Grupos; el profesor ve el diagnóstico, escribe la estrategia pedagógica y registra las clases impartidas;
-  el alumno ve su estrategia y sus clases restantes.
+- 1 a 1: al registrarse se crea la cuenta, un grupo privado y un plan de 0 clases con el diagnóstico. En
+  Inscripciones aparece como «por acordar»; acordado el precio, la administración anota las clases y asigna profesor en
+  Grupos y crea el cargo en Pagos. El profesor ve el diagnóstico, escribe la estrategia y registra las clases
+  impartidas; el alumno ve su estrategia y sus clases restantes.
+- El registro sin pago es público, así que tiene topes (10 por hora y 30 por día) y nunca modifica una cuenta que ya
+  exista: esos casos quedan como «Registro por revisar». Requiere `supabase/schema_v11_precio_a_convenir.sql` y
+  desplegar la función `inscripcion`.
 - Si no hay SMTP propio, la cuenta se crea sin correo y desde Inscripciones se genera una contraseña temporal que se
   manda por WhatsApp.
 

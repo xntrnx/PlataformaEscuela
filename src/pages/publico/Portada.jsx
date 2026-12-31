@@ -78,7 +78,7 @@ export default function Portada() {
                   <div className="especialidad">
                     <div>
                       <h3>¿Prefieres clases de especialidad 1 a 1?</h3>
-                      <p>{perfil.particular} {peso(tarifas.clase_particular)} por clase.</p>
+                      <p>{perfil.particular} El precio se acuerda según lo que necesites.</p>
                     </div>
                     <Link to={`/contratar?servicio=particular&perfil=${perfil.id}`} className="btn">Inscribirme 1 a 1 <span className="flecha" aria-hidden="true">→</span></Link>
                   </div>

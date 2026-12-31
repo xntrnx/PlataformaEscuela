@@ -1,11 +1,11 @@
 import { Link } from "react-router-dom";
-import { DURACION_CLASE_MIN, PAQUETES, VIGENCIA_PARTICULAR_DIAS } from "../../contratos";
-import { peso, useTarifas } from "../../tarifas";
+import { DURACION_CLASE_MIN, VIGENCIA_PARTICULAR_DIAS } from "../../contratos";
+import { waLink } from "../../escuela";
 import { Cabecera, CierreSitio, EncabezadoPagina, PieSitio } from "./Sitio";
 
 const PASOS = [
-  ["01", "Diagnóstico a fondo", "Al inscribirte haces el examen diagnóstico y nos cuentas tu objetivo, tu fecha y lo que más se te dificulta."],
-  ["02", "Tu estrategia", "Tu profesor diseña un plan para ti antes de la primera clase."],
+  ["01", "Diagnóstico a fondo", "Te registras sin pagar: haces el examen diagnóstico y nos cuentas tu objetivo, tu fecha y lo que más se te dificulta."],
+  ["02", "Tu plan y tu precio", "Te contactamos, acordamos las clases y el precio, y tu profesor diseña tu estrategia."],
   ["03", "Clases y seguimiento", "Agendan los horarios juntos; materiales y avance quedan en la plataforma."],
 ];
 
@@ -17,13 +17,12 @@ const USOS = [
 ];
 
 export default function UnoAUno() {
-  const tarifas = useTarifas();
   return (
     <div className="sitio">
       <Cabecera />
       <main>
         <EncabezadoPagina eyebrow="Clases 1 a 1" titulo={<>Un plan <em>solo para ti</em></>}>
-          <p className="lede">Un profesor contigo, uno a uno, al ritmo y con el objetivo que tú necesitas. Clases de {DURACION_CLASE_MIN} minutos por <b>{peso(tarifas.clase_particular)}</b>.</p>
+          <p className="lede">Un profesor contigo, uno a uno, al ritmo y con el objetivo que tú necesitas. Sesiones de {DURACION_CLASE_MIN} minutos, con un precio acordado según tus objetivos.</p>
           <Link to="/contratar?servicio=particular" className="btn lg">Inscribirme 1 a 1 <span className="flecha" aria-hidden="true">→</span></Link>
         </EncabezadoPagina>
 
@@ -45,26 +44,21 @@ export default function UnoAUno() {
           </div>
         </section>
 
-        <section className="bloque" aria-labelledby="t-paquetes">
+        <section className="bloque" aria-labelledby="t-precio">
           <div className="envoltura">
             <div className="bloque-cab">
-              <p className="eyebrow">Paquetes</p>
-              <h2 id="t-paquetes">¿Cuántas clases quieres?</h2>
-              <p>Se toman dentro de los {VIGENCIA_PARTICULAR_DIAS} días siguientes al pago.</p>
+              <p className="eyebrow">Precio</p>
+              <h2 id="t-precio">Se acuerda según lo que necesitas</h2>
+              <p>No hay una tarifa fija: cuántas clases, cada cuánto y el costo dependen de tu objetivo y tus tiempos. Las clases se toman dentro de los {VIGENCIA_PARTICULAR_DIAS} días siguientes a cada pago.</p>
             </div>
-            <div className="paquetes-sitio">
-              {PAQUETES.map((n) => (
-                <Link key={n} to={`/contratar?servicio=particular&clases=${n}`} className="paquete">
-                  <b>{n} {n === 1 ? "clase" : "clases"}</b>
-                  <span>{peso(n * tarifas.clase_particular)}</span>
-                  <i>Elegir <span aria-hidden="true">→</span></i>
-                </Link>
-              ))}
+            <div className="hero-acciones">
+              <Link to="/contratar?servicio=particular" className="btn">Registrarme sin pagar <span className="flecha" aria-hidden="true">→</span></Link>
+              <a className="btn ghost" href={waLink("Hola, quiero información sobre las clases 1 a 1.")} target="_blank" rel="noopener noreferrer">Preguntar por WhatsApp</a>
             </div>
           </div>
         </section>
 
-        <CierreSitio titulo="Empieza con un diagnóstico" texto="Inscríbete a tus clases 1 a 1 o conoce primero tu nivel con el test gratis." />
+        <CierreSitio titulo="Empieza con un diagnóstico" texto="Regístrate en clases 1 a 1 o conoce primero tu nivel con el test gratis." />
       </main>
       <PieSitio />
     </div>

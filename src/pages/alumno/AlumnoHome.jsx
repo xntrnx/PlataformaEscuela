@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { supabase, q, urlArchivo } from "../../supabase";
 import { useAuth } from "../../auth";
+import { waLink } from "../../escuela";
 import { Link } from "react-router-dom";
 import { useLoad, Progress, Cargando, Fallo, Vacio, Badge, Accion, fecha, fechaHora, dinero, pct, uno } from "../../ui";
 import { descargarRecurso } from "../../recursos";
@@ -170,8 +171,10 @@ function Curso({ g, uid, tareas, examenes, onCambio }) {
       {g.tipo === "particular" ? (() => {
         const plan = uno(g.planes_particulares);
         return plan ? (<>
-          <Progress value={pct(plan.clases_impartidas, plan.clases_contratadas)} label="Clases tomadas" />
-          <p className="soft sm">{plan.clases_impartidas} de {plan.clases_contratadas} clases tomadas · te quedan {plan.clases_contratadas - plan.clases_impartidas}</p>
+          {plan.clases_contratadas > 0 ? <>
+            <Progress value={pct(plan.clases_impartidas, plan.clases_contratadas)} label="Clases tomadas" />
+            <p className="soft sm">{plan.clases_impartidas} de {plan.clases_contratadas} clases tomadas · te quedan {plan.clases_contratadas - plan.clases_impartidas}</p>
+          </> : <p className="soft">Falta acordar contigo tus clases y el precio. <a href={waLink("Hola, me registré en clases 1 a 1 y quiero acordar mi plan.")} target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a></p>}
           <h3>Tu estrategia personalizada</h3>
           {plan.estrategia ? <p className="instr">{plan.estrategia}</p> : <p className="soft">Tu profesor está diseñando tu estrategia con base en tu diagnóstico. La verás aquí muy pronto.</p>}
         </>) : null;

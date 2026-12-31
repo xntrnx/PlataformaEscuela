@@ -19,7 +19,7 @@ export default function Certificaciones() {
       <Cabecera />
       <main>
         <EncabezadoPagina eyebrow="Certificaciones" titulo={<>Prepárate para <em>el examen que te piden</em></>}>
-          <p className="lede">{CERTIFICACIONES.length} certificaciones de inglés que puedes presentar en México. En grupo por <b>{peso(tarifas.modulo)}</b> al mes, o 1 a 1 por <b>{peso(tarifas.clase_particular)}</b> la clase.</p>
+          <p className="lede">{CERTIFICACIONES.length} certificaciones de inglés que puedes presentar en México. En grupo por <b>{peso(tarifas.modulo)}</b> al mes, o 1 a 1 con un precio acordado según tus objetivos.</p>
           <Link to="/diagnostico" className="btn ghost">¿No sabes cuál te conviene? Haz el test gratis</Link>
         </EncabezadoPagina>
 
