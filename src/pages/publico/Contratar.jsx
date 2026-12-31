@@ -44,7 +44,11 @@ export default function Contratar() {
   const [stripe, setStripe] = useState(false);
   const [grupoId, setGrupoId] = useState("");
   const [clases, setClases] = useState(() => (PAQUETES.includes(Number(params.get("clases"))) ? Number(params.get("clases")) : 4));
-  const [diag, setDiag] = useState(() => (cert ? { ...DIAG_INICIAL, certificacion: cert.nombre, objetivo: "Examen o certificación" } : DIAG_INICIAL));
+  const [diag, setDiag] = useState(() => {
+    if (cert) return { ...DIAG_INICIAL, certificacion: cert.nombre, objetivo: "Examen o certificación" };
+    const objetivo = { business: "Trabajo o ascenso", scholar: "Estudios o posgrado" }[params.get("perfil")];
+    return objetivo ? { ...DIAG_INICIAL, objetivo } : DIAG_INICIAL;
+  });
   const [datos, setDatos] = useState({ nombre: params.get("nombre") || "", email: "", telefono: "", menor: false, tutor: "" });
   const [aceptoContrato, setAceptoContrato] = useState(false);
   const [aceptoAviso, setAceptoAviso] = useState(false);

@@ -1,14 +1,14 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { waLink } from "../../escuela";
-import { AVISO_EXAMENES, CERTIFICACIONES, METAS, certsDeMeta, rutaInscripcion } from "../../certificaciones";
+import { AVISO_EXAMENES, CERTIFICACIONES, FAMILIAS, PERFILES, certsDePerfil, rutaInscripcion } from "../../certificaciones";
 import { peso, useTarifas } from "../../tarifas";
 import { Cabecera, CierreSitio, EncabezadoPagina, PieSitio } from "./Sitio";
 
 export default function Certificaciones() {
   const tarifas = useTarifas();
   const [params, setParams] = useSearchParams();
-  const elegida = METAS.find((m) => m.id === params.get("para"))?.id || null;
-  const metas = elegida ? METAS.filter((m) => m.id === elegida) : METAS;
+  const elegida = PERFILES.find((p) => p.id === params.get("para"))?.id || null;
+  const lista = elegida ? certsDePerfil(elegida) : CERTIFICACIONES;
   const filtrar = (id) => setParams(id ? { para: id } : {}, { replace: true });
   const Filtro = ({ id, texto }) => (
     <button type="button" className={"filtro" + (elegida === id ? " si" : "")} aria-pressed={elegida === id} onClick={() => filtrar(id)}>{texto}</button>
@@ -27,13 +27,13 @@ export default function Certificaciones() {
           <div className="envoltura">
             <div className="filtros" role="group" aria-label="Filtrar por objetivo">
               <Filtro id={null} texto="Todas" />
-              {METAS.map((m) => <Filtro key={m.id} id={m.id} texto={m.titulo} />)}
+              {PERFILES.map((p) => <Filtro key={p.id} id={p.id} texto={`${p.titulo} · ${p.sub}`} />)}
             </div>
-            {metas.map((m) => (
+            {FAMILIAS.filter((m) => lista.some((c) => c.familia === m.id)).map((m) => (
               <section className="cert-grupo" key={m.id} aria-labelledby={`g-${m.id}`}>
                 <div className="cert-grupo-cab"><h2 id={`g-${m.id}`}>{m.titulo}</h2><p>{m.texto}</p></div>
                 <div className="cert-rejilla">
-                  {certsDeMeta(m.id).map((c) => (
+                  {lista.filter((c) => c.familia === m.id).map((c) => (
                     <article className="cert-card" key={c.id}>
                       <p className="cert-org">{c.organismo}</p>
                       <h3>{c.nombre}</h3>

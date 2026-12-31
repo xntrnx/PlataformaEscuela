@@ -2,8 +2,8 @@
 
 ## Qué hay en el dominio
 
-- `englishwithbeatriz.com/` → portada: qué ofrece la escuela, las certificaciones agrupadas por objetivo (cada etiqueta lleva a inscripción), clases 1 a 1 y tres razones.
-- `#/certificaciones` → catálogo de certificaciones con filtro por objetivo (`?para=extranjero|trabajo`) y un botón *Inscribirme* en cada una. `#/cursos` redirige aquí.
+- `englishwithbeatriz.com/` → portada: qué ofrece la escuela, elección *Business* (trabajo) o *Scholar* (escuela) con las certificaciones sugeridas (cada etiqueta lleva a inscripción) y sus clases 1 a 1; y la sección de estrategia (análisis de necesidades, plan y práctica real, con ejemplos). La elección queda en `?perfil=business|scholar`.
+- `#/certificaciones` → catálogo de certificaciones con filtro por camino (`?para=business|scholar`) y un botón *Inscribirme* en cada una. `#/cursos` redirige aquí.
 - `#/uno-a-uno` → cómo funcionan las clases 1 a 1, para qué sirven y sus paquetes.
 - `#/metodo` → cómo funciona y lo que distingue a la escuela.
 - `#/diagnostico` → test de ubicación (14 preguntas del sitio original), resultado con medidor y certificaciones recomendadas para ese nivel. Registra de forma anónima en `eventos`.
@@ -11,7 +11,7 @@
 - `#/entrar` (y `#/entrar/alumnos`, `/profesores`, `/administracion`) → inicio de sesión; en el menú del sitio es el botón **Acceso**.
 - Para medir campañas, comparte `englishwithbeatriz.com/?src=fb-enero#/diagnostico`.
 
-**Certificaciones:** `src/certificaciones.js` es la única lista (nombre, organismo, texto, objetivo). Para dejar de ofrecer una, borra su línea.
+**Certificaciones:** `src/certificaciones.js` es la única lista (nombre, organismo, texto, familia; en `PERFILES`, lo que se sugiere a cada camino). Para dejar de ofrecer una, borra su línea y su `id` en `PERFILES`.
 Un grupo abierto aparece en una certificación cuando el **nombre de su curso** contiene la `clave` de esa certificación; el botón
 *Agregar los cursos que faltan* (Administración > Cursos) crea los cursos con esos nombres. El examen no está incluido en el precio
 y así lo dicen el sitio y el contrato.
