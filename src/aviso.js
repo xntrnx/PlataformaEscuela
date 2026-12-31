@@ -2,6 +2,7 @@
 // Los datos del responsable vienen del .env. Si cambias el texto de forma importante,
 // sube AVISO_VERSION: a cada alumno se le pedirá aceptarlo de nuevo al entrar.
 import { ESCUELA_NOMBRE } from "./supabase";
+import { ESCUELA } from "./escuela";
 
 export const AVISO_VERSION = "2026-12";
 export const AVISO_FECHA = "3 de diciembre de 2026";
@@ -9,7 +10,10 @@ export const AVISO_FECHA = "3 de diciembre de 2026";
 const env = import.meta.env;
 export const RESPONSABLE = env.VITE_RESPONSABLE || "NOMBRE O RAZÓN SOCIAL DEL RESPONSABLE";
 export const DOMICILIO = env.VITE_DOMICILIO || "CALLE, NÚMERO, COLONIA, C.P., CIUDAD, ESTADO";
-export const CORREO = env.VITE_CORREO_PRIVACIDAD || "privacidad@tuescuela.mx";
+export const CORREO = env.VITE_CORREO_PRIVACIDAD || "";   // sin correo propio no se muestra ninguno
+export const TELEFONO = ESCUELA.whatsapp.replace(/^(52)(\d{2})(\d{4})(\d{4})$/, "+$1 $2 $3 $4");
+// Por dónde escribirle a la escuela: su correo si está configurado; si no, WhatsApp
+export const CONTACTO = CORREO ? `al correo ${CORREO}` : `por WhatsApp al ${TELEFONO}`;
 
 // Cada sección: [título, párrafos o listas]. Un arreglo dentro de los párrafos se muestra como lista.
 export const SECCIONES = [
@@ -41,7 +45,7 @@ export const SECCIONES = [
       "Enviarte información sobre otros cursos, promociones y eventos.",
       "Usar tus resultados, sin tu nombre ni datos que te identifiquen, para mejorar los programas de estudio.",
     ],
-    `Si no quieres que usemos tus datos para estas finalidades adicionales, escríbenos a ${CORREO} en cualquier momento.`,
+    `Si no quieres que usemos tus datos para estas finalidades adicionales, escríbenos ${CONTACTO} en cualquier momento.`,
   ]],
   ["Con quién compartimos tus datos", [
     "No vendemos ni rentamos tus datos. Tus profesores ven solo la información de los grupos en los que te dan clase, y el personal administrativo la necesaria para inscripciones y pagos.",
@@ -56,7 +60,7 @@ export const SECCIONES = [
   ]],
   ["Tus derechos y cómo ejercerlos", [
     "Puedes acceder a tus datos, pedir que los corrijamos, que los cancelemos u oponerte a su uso (derechos ARCO), así como revocar tu consentimiento o limitar el uso de tus datos.",
-    `Envía tu solicitud a ${CORREO} indicando tu nombre, un medio para responderte, lo que pides y, si es corrección, el dato correcto. Necesitamos verificar tu identidad (o la de tu representante) antes de atenderla. Te responderemos en un plazo máximo de 20 días hábiles y, si procede, lo haremos efectivo dentro de los 15 días hábiles siguientes.`,
+    `Envía tu solicitud ${CONTACTO} indicando tu nombre, un medio para responderte, lo que pides y, si es corrección, el dato correcto. Necesitamos verificar tu identidad (o la de tu representante) antes de atenderla. Te responderemos en un plazo máximo de 20 días hábiles y, si procede, lo haremos efectivo dentro de los 15 días hábiles siguientes.`,
     "Ten en cuenta que, si cancelas datos necesarios para el servicio, ya no podremos darte acceso a la plataforma. Algunas constancias, como las de pagos, debemos conservarlas el tiempo que marca la ley.",
   ]],
   ["Cuánto tiempo guardamos tus datos", [

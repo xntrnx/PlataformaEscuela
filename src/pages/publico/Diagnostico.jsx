@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { supabase } from "../../supabase";
 import { ESCUELA, waLink } from "../../escuela";
-import { RESPONSABLE, DOMICILIO, CORREO } from "../../aviso";
+import { RESPONSABLE, DOMICILIO, CORREO, CONTACTO } from "../../aviso";
 import { CERTS_POR_NIVEL, certPorId, rutaInscripcion } from "../../certificaciones";
 import { peso, useTarifas } from "../../tarifas";
 import { Cabecera } from "./Sitio";
@@ -182,9 +182,9 @@ function AvisoMini() {
       <summary>Aviso de privacidad</summary>
       <p><b>{RESPONSABLE}</b>, con domicilio en {DOMICILIO}, es responsable del tratamiento de tus datos personales.</p>
       <p><b>Qué datos usamos.</b> Tu nombre y tu número de WhatsApp, solo si decides enviarnos tu resultado. Tus respuestas del test se registran de forma anónima, sin tu nombre ni tus datos de contacto.</p>
-      <p><b>Para qué.</b> Para contactarte sobre la certificación que te recomendamos, los horarios y la inscripción. De forma secundaria, para enviarte novedades; si no quieres recibirlas, dínoslo en el mismo chat o por correo.</p>
+      <p><b>Para qué.</b> Para contactarte sobre la certificación que te recomendamos, los horarios y la inscripción. De forma secundaria, para enviarte novedades; si no quieres recibirlas, dínoslo en el mismo chat{CORREO ? " o por correo" : ""}.</p>
       <p><b>Con quién los compartimos.</b> Con nadie, salvo que una autoridad lo requiera conforme a la ley.</p>
-      <p><b>Tus derechos.</b> Puedes acceder a tus datos, corregirlos, pedir que los borremos, oponerte a su uso o retirar tu consentimiento escribiendo a {CORREO}.</p>
+      <p><b>Tus derechos.</b> Puedes acceder a tus datos, corregirlos, pedir que los borremos, oponerte a su uso o retirar tu consentimiento escribiendo {CONTACTO}.</p>
     </details>
   );
 }

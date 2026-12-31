@@ -2,9 +2,9 @@
 // Modelo para revisión legal. Si cambias el texto de fondo, sube CONTRATO_VERSION:
 // cada solicitud guarda la versión y una copia exacta del texto que aceptó el alumno.
 import { ESCUELA } from "./escuela";
-import { RESPONSABLE, DOMICILIO, CORREO } from "./aviso";
+import { RESPONSABLE, DOMICILIO, CORREO, TELEFONO, CONTACTO } from "./aviso";
 
-export const CONTRATO_VERSION = "2026-12-b";
+export const CONTRATO_VERSION = "2026-12-c";
 export const DURACION_CLASE_MIN = 60;      // minutos por clase particular
 export const VIGENCIA_PARTICULAR_DIAS = 90; // días para tomar las clases particulares pagadas
 export const PAQUETES = [1, 4, 8, 12];      // debe coincidir con la función "inscripcion"
@@ -41,7 +41,7 @@ export function contrato(d) {
 
   return [
     ["Partes", [
-      `CONTRATO DE PRESTACIÓN DE SERVICIOS EDUCATIVOS DE LENGUA EXTRANJERA (INGLÉS) que celebran, por una parte, ${RESPONSABLE}, que opera bajo el nombre comercial "${ESCUELA.nombre}", con domicilio en ${DOMICILIO} y correo ${CORREO} (en adelante, "el Prestador"), y por la otra ${contratante}, con correo ${d.email}${d.telefono ? ` y teléfono ${d.telefono}` : ""}, al tenor de las siguientes cláusulas.`,
+      `CONTRATO DE PRESTACIÓN DE SERVICIOS EDUCATIVOS DE LENGUA EXTRANJERA (INGLÉS) que celebran, por una parte, ${RESPONSABLE}, que opera bajo el nombre comercial "${ESCUELA.nombre}", con domicilio en ${DOMICILIO} y ${CORREO ? `correo ${CORREO}` : `WhatsApp ${TELEFONO}`} (en adelante, "el Prestador"), y por la otra ${contratante}, con correo ${d.email}${d.telefono ? ` y teléfono ${d.telefono}` : ""}, al tenor de las siguientes cláusulas.`,
     ]],
     ["Primera. Objeto", [
       "El Prestador se obliga a impartir al Alumno servicios educativos de enseñanza del idioma inglés como lengua extranjera, en los términos descritos en las cláusulas segunda y tercera, y el Alumno (o quien contrata en su nombre) se obliga a pagar el precio convenido.",
@@ -83,7 +83,7 @@ export function contrato(d) {
       d.tutor ? "Quien contrata declara ser madre, padre o tutor del Alumno menor de edad y contar con facultades para obligarse en su nombre." : "El Alumno declara ser mayor de edad y tener capacidad legal para contratar.",
     ]],
     ["Décima. Quejas y jurisdicción", [
-      `Cualquier duda o queja puede presentarse al correo ${CORREO}, y el Prestador responderá en un plazo máximo de 5 días hábiles. En la vía administrativa, la Procuraduría Federal del Consumidor (PROFECO) es competente para conocer de cualquier controversia. Para la interpretación y cumplimiento de este contrato, las partes se someten a las leyes federales de los Estados Unidos Mexicanos y a los tribunales competentes del domicilio del Prestador.`,
+      `Cualquier duda o queja puede presentarse ${CONTACTO}, y el Prestador responderá en un plazo máximo de 5 días hábiles. En la vía administrativa, la Procuraduría Federal del Consumidor (PROFECO) es competente para conocer de cualquier controversia. Para la interpretación y cumplimiento de este contrato, las partes se someten a las leyes federales de los Estados Unidos Mexicanos y a los tribunales competentes del domicilio del Prestador.`,
     ]],
     ["Aceptación", [
       `Contrato aceptado electrónicamente el ${fechaLarga(d.fecha)} · Versión ${CONTRATO_VERSION}.`,

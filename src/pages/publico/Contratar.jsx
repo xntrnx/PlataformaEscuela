@@ -155,7 +155,7 @@ export default function Contratar() {
               <dl className="banco"><dt>Banco</dt><dd>{TRANSFERENCIA.banco}</dd><dt>Titular</dt><dd>{TRANSFERENCIA.titular}</dd><dt>CLABE</dt><dd><code>{TRANSFERENCIA.clabe}</code></dd><dt>Concepto</dt><dd><code>{folio}</code></dd></dl>
             ) : <p>La escuela te enviará los datos bancarios a tu correo o WhatsApp. Usa como concepto el folio <code>{folio}</code>.</p>}
           </div>
-          <p className="soft">Cuando transfieras, envía tu comprobante con el folio {folio} a {CORREO} o por WhatsApp.</p>
+          <p className="soft">Cuando transfieras, envía tu comprobante con el folio {folio} {CORREO ? `a ${CORREO} o ` : ""}por WhatsApp.</p>
           <div className="hero-acciones">
             <a className="btn" href={waLink(`Hola, ya hice mi transferencia. Folio ${folio}, ${datos.nombre.trim()}. Adjunto comprobante.`)} target="_blank" rel="noopener noreferrer">Enviar comprobante por WhatsApp</a>
             <button className="btn ghost" onClick={() => window.print()}>Imprimir mi contrato</button>
