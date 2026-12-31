@@ -28,9 +28,10 @@ function Pdf() {
 }
 
 // Lista agrupada por categoría. Con onBorrar, muestra el botón para quitar (vista del profesor).
-export function ListaRecursos({ recursos, tareas = [], onBorrar, vacio = "Aún no hay materiales." }) {
+export function ListaRecursos({ recursos, tareas = [], unidades = [], onBorrar, vacio = "Aún no hay materiales." }) {
   if (!recursos.length) return <Vacio>{vacio}</Vacio>;
   const tarea = Object.fromEntries(tareas.map((t) => [t.id, t.titulo]));
+  const unidad = Object.fromEntries(unidades.map((u) => [u.id, u.titulo]));
   return Object.entries(CATEGORIAS).map(([k, nombre]) => {
     const lista = recursos.filter((r) => r.categoria === k).sort((a, b) => b.creado.localeCompare(a.creado));
     if (!lista.length) return null;
@@ -44,7 +45,7 @@ export function ListaRecursos({ recursos, tareas = [], onBorrar, vacio = "Aún n
               <div className="recurso-info">
                 <b>{r.titulo}</b>
                 {r.descripcion && <p className="soft sm">{r.descripcion}</p>}
-                <p className="soft sm">{[tam(r.tamano), fecha(r.creado), r.tarea_id && tarea[r.tarea_id] ? `Para la tarea: ${tarea[r.tarea_id]}` : ""].filter(Boolean).join(" · ")}</p>
+                <p className="soft sm">{[unidad[r.unidad_id] && `Unidad: ${unidad[r.unidad_id]}`, tam(r.tamano), fecha(r.creado), r.tarea_id && tarea[r.tarea_id] ? `Para la tarea: ${tarea[r.tarea_id]}` : ""].filter(Boolean).join(" · ")}</p>
               </div>
               <span className="acciones">
                 <Accion className="btn sm" onClick={() => descargarRecurso(r)}>Descargar</Accion>
@@ -59,7 +60,7 @@ export function ListaRecursos({ recursos, tareas = [], onBorrar, vacio = "Aún n
 }
 
 // Sube un PDF al almacenamiento y lo registra como material del grupo (opcionalmente ligado a una tarea)
-export async function publicarPdf({ grupoId, archivo, titulo, categoria = "libro", descripcion = "", tareaId = null }) {
+export async function publicarPdf({ grupoId, archivo, titulo, categoria = "libro", descripcion = "", tareaId = null, unidadId = null }) {
   if (!archivo) throw new Error("Elige un archivo PDF");
   const esPdf = archivo.type === "application/pdf" || /\.pdf$/i.test(archivo.name);
   if (!esPdf) throw new Error("Solo se aceptan archivos PDF");
@@ -72,22 +73,22 @@ export async function publicarPdf({ grupoId, archivo, titulo, categoria = "libro
   try {
     await q(supabase.from("recursos").insert({
       grupo_id: grupoId, titulo: limpioTitulo, categoria, descripcion: (descripcion || "").trim() || null,
-      tarea_id: tareaId || null, archivo: ruta, nombre_archivo: archivo.name.slice(0, 200), tamano: archivo.size,
+      tarea_id: tareaId || null, unidad_id: unidadId || null, archivo: ruta, nombre_archivo: archivo.name.slice(0, 200), tamano: archivo.size,
     }));
   } catch (e) { await supabase.storage.from("recursos").remove([ruta]); throw e; }
 }
 
-// Formulario del profesor para subir un PDF al grupo
-export function SubirRecurso({ grupoId, tareas = [], onDone }) {
+// Formulario del profesor para subir un PDF al grupo. Con unidadId, el material queda en esa unidad.
+export function SubirRecurso({ grupoId, tareas = [], unidades = [], unidadId = null, onDone }) {
   const ref = useRef(null);
-  const [f, setF] = useState({ titulo: "", categoria: "libro", descripcion: "", tarea_id: "" });
+  const [f, setF] = useState({ titulo: "", categoria: "libro", descripcion: "", tarea_id: "", unidad_id: "" });
   const [archivo, setArchivo] = useState(null);
   const [msg, setMsg] = useState("");
 
   const subir = async () => {
     setMsg("");
-    await publicarPdf({ grupoId, archivo, titulo: f.titulo, categoria: f.categoria, descripcion: f.descripcion, tareaId: f.tarea_id });
-    setF({ titulo: "", categoria: f.categoria, descripcion: "", tarea_id: "" });
+    await publicarPdf({ grupoId, archivo, titulo: f.titulo, categoria: f.categoria, descripcion: f.descripcion, tareaId: f.tarea_id, unidadId: unidadId || f.unidad_id });
+    setF({ titulo: "", categoria: f.categoria, descripcion: "", tarea_id: "", unidad_id: f.unidad_id });
     setArchivo(null); if (ref.current) ref.current.value = "";
     setMsg("Material publicado. Los alumnos del grupo ya lo pueden descargar.");
     onDone();
@@ -103,6 +104,10 @@ export function SubirRecurso({ grupoId, tareas = [], onDone }) {
         <label>Tipo<select value={f.categoria} onChange={(e) => setF({ ...f, categoria: e.target.value })}>
           <option value="libro">Libro</option><option value="hoja">Hoja de trabajo</option><option value="otro">Otro material</option></select></label>
         <label className="span2">Descripción (opcional)<input value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} placeholder="Ej. Páginas 40 a 52 para la clase del sábado" /></label>
+        {!unidadId && unidades.length > 0 && (
+          <label className="span2">Unidad (opcional)<select value={f.unidad_id} onChange={(e) => setF({ ...f, unidad_id: e.target.value })}>
+            <option value="">Sin unidad</option>{unidades.map((u, i) => <option key={u.id} value={u.id}>{i + 1}. {u.titulo}</option>)}</select></label>
+        )}
         {tareas.length > 0 && (
           <label className="span2">Relacionar con una tarea (opcional)<select value={f.tarea_id} onChange={(e) => setF({ ...f, tarea_id: e.target.value })}>
             <option value="">Ninguna</option>{tareas.map((t) => <option key={t.id} value={t.id}>{t.titulo}</option>)}</select></label>

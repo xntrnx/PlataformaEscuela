@@ -13,8 +13,8 @@ const SECCIONES = {
   cupos: ["Cupos y espera", "Cuántos alumnos hay inscritos y cuántos en espera, por curso y por grupo.", Cupos],
   pagos: ["Pagos", "Cargos, cobros y adeudos de los alumnos.", Pagos],
   usuarios: ["Usuarios", "Alumnos, profesores y personal con acceso a la plataforma.", Usuarios],
-  cursos: ["Cursos", "Cursos de la escuela y sus unidades en orden.", Cursos],
-  grupos: ["Grupos", "Grupos activos, su profesor y sus alumnos.", Grupos],
+  cursos: ["Cursos", "Cursos y certificaciones que ofrece la escuela.", Cursos],
+  grupos: ["Grupos", "Grupos y alumnos 1 a 1: su profesor, horario y alumnos.", Grupos],
 };
 
 export default function AdminHome() {

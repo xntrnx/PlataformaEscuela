@@ -37,11 +37,19 @@ const plazoInicial = (t) => ({
   abreFecha: aFecha(t?.abre), abreHora: t?.abre ? aHora(t.abre) : "00:00", tarde: t ? t.permitir_tarde !== false : true,
 });
 
+function CampoUnidad({ unidades, valor, onChange }) {
+  if (!unidades.length) return null;
+  return (
+    <label className="span2">Unidad (opcional)<select value={valor} onChange={(e) => onChange(e.target.value)}>
+      <option value="">Sin unidad</option>{unidades.map((u, i) => <option key={u.id} value={u.id}>{i + 1}. {u.titulo}</option>)}</select></label>
+  );
+}
+
 // Pestaña Tareas: aquí el profesor asigna (con su plazo y material) y califica las entregas, sin cambiar de pantalla
-export function Tareas({ g, alumnos, onCambio }) {
+export function Tareas({ g, alumnos, unidades = [], unidadInicial = "", onCambio }) {
   const ahora = useAhora(60000);
   const ref = useRef(null);
-  const [f, setF] = useState({ titulo: "", instrucciones: "", tipo: "audio", puntos: 10, ...plazoInicial(null) });
+  const [f, setF] = useState({ titulo: "", instrucciones: "", tipo: "audio", puntos: 10, unidad_id: unidadInicial, ...plazoInicial(null) });
   const [archivo, setArchivo] = useState(null);
   const [ok, setOk] = useState("");
   const [abierta, setAbierta] = useState(null); // { id, panel: "entregas" | "plazo" }
@@ -54,11 +62,11 @@ export function Tareas({ g, alumnos, onCambio }) {
     if (!(puntos >= 1 && puntos <= 1000)) throw new Error("Los puntos van de 1 a 1000");
     const plazo = plazoDe(f, { nueva: true });
     const [t] = await q(supabase.from("tareas").insert({
-      grupo_id: g.id, titulo: f.titulo.trim(), instrucciones: f.instrucciones.trim() || null, tipo: f.tipo, puntos, ...plazo,
+      grupo_id: g.id, unidad_id: f.unidad_id || null, titulo: f.titulo.trim(), instrucciones: f.instrucciones.trim() || null, tipo: f.tipo, puntos, ...plazo,
     }).select("id"));
     let aviso = "";
     if (archivo) {
-      try { await publicarPdf({ grupoId: g.id, archivo, titulo: f.titulo, categoria: "hoja", tareaId: t.id }); }
+      try { await publicarPdf({ grupoId: g.id, archivo, titulo: f.titulo, categoria: "hoja", tareaId: t.id, unidadId: f.unidad_id }); }
       catch (e) { aviso = ` La tarea quedó asignada, pero el PDF no se pudo subir: ${e.message}`; }
     }
     setF({ ...f, titulo: "", instrucciones: "", ...plazoInicial(null) });
@@ -77,6 +85,7 @@ export function Tareas({ g, alumnos, onCambio }) {
         <div className="form-grid">
           <label className="span2">Título<input value={f.titulo} onChange={set("titulo")} placeholder="Ej. Graba tu presentación personal" /></label>
           <label className="span2">Instrucciones<textarea rows={3} value={f.instrucciones} onChange={set("instrucciones")} /></label>
+          <CampoUnidad unidades={unidades} valor={f.unidad_id} onChange={(v) => setF({ ...f, unidad_id: v })} />
           <label>Qué entregan<select value={f.tipo} onChange={set("tipo")}><option value="audio">Audio (Bookaroo u otro)</option><option value="pdf">PDF</option><option value="cualquiera">PDF o audio</option></select></label>
           <label>Puntos<input type="number" min={1} max={1000} value={f.puntos} onChange={set("puntos")} /></label>
           <CamposPlazo v={f} set={(c) => { setF({ ...f, ...c }); setOk(""); }} />
@@ -90,7 +99,7 @@ export function Tareas({ g, alumnos, onCambio }) {
         <h2>Tareas del grupo</h2>
         {!tareas.length ? <Vacio>Aún no hay tareas.</Vacio> : (
           <ul className="lista">{tareas.map((t) => (
-            <TareaFila key={t.id} t={t} total={alumnos.length} alumnos={alumnos} ahora={ahora} g={g}
+            <TareaFila key={t.id} t={t} total={alumnos.length} alumnos={alumnos} ahora={ahora} g={g} unidades={unidades}
               panel={abierta?.id === t.id ? abierta.panel : null} onToggle={(p) => toggle(t.id, p)} onCambio={onCambio} />
           ))}</ul>
         )}
@@ -99,7 +108,7 @@ export function Tareas({ g, alumnos, onCambio }) {
   );
 }
 
-function TareaFila({ t, total, alumnos, ahora, g, panel, onToggle, onCambio }) {
+function TareaFila({ t, total, alumnos, ahora, g, unidades, panel, onToggle, onCambio }) {
   const plazo = estadoPlazo(t, ahora);
   const pend = t.entregas.filter((e) => e.calificacion == null).length;
   const tardias = t.entregas.filter((e) => entregaTarde(t, e)).length;
@@ -118,7 +127,7 @@ function TareaFila({ t, total, alumnos, ahora, g, panel, onToggle, onCambio }) {
         <div>
           <b>{t.titulo}</b>
           <p className="soft sm">
-            {TIPOS[t.tipo]} · {t.puntos} pts · {t.fecha_limite ? `Límite ${fechaHora(t.fecha_limite)}` : "Sin fecha límite"}
+            {unidades.find((u) => u.id === t.unidad_id)?.titulo && `${unidades.find((u) => u.id === t.unidad_id).titulo} · `}{TIPOS[t.tipo]} · {t.puntos} pts · {t.fecha_limite ? `Límite ${fechaHora(t.fecha_limite)}` : "Sin fecha límite"}
             {t.fecha_limite && (t.permitir_tarde === false ? " · no se aceptan entregas tarde" : "")}
           </p>
         </div>
@@ -136,18 +145,18 @@ function TareaFila({ t, total, alumnos, ahora, g, panel, onToggle, onCambio }) {
         <Accion className="btn ghost sm" onClick={quitar}>Quitar</Accion>
       </div>
       {panel === "entregas" && <div className="editar"><PanelEntregas tarea={t} alumnos={alumnos} onCambio={onCambio} /></div>}
-      {panel === "plazo" && <EditarTarea t={t} g={g} onCambio={onCambio} />}
+      {panel === "plazo" && <EditarTarea t={t} unidades={unidades} onCambio={onCambio} />}
     </li>
   );
 }
 
-function EditarTarea({ t, onCambio }) {
-  const [v, setV] = useState({ titulo: t.titulo, instrucciones: t.instrucciones || "", ...plazoInicial(t) });
+function EditarTarea({ t, unidades, onCambio }) {
+  const [v, setV] = useState({ titulo: t.titulo, instrucciones: t.instrucciones || "", unidad_id: t.unidad_id || "", ...plazoInicial(t) });
   const [ok, setOk] = useState("");
   const guardar = async () => {
     setOk("");
     if (!v.titulo.trim()) throw new Error("El título no puede quedar vacío");
-    await q(supabase.from("tareas").update({ titulo: v.titulo.trim(), instrucciones: v.instrucciones.trim() || null, ...plazoDe(v, { nueva: false }) }).eq("id", t.id));
+    await q(supabase.from("tareas").update({ titulo: v.titulo.trim(), instrucciones: v.instrucciones.trim() || null, unidad_id: v.unidad_id || null, ...plazoDe(v, { nueva: false }) }).eq("id", t.id));
     setOk("Guardado. Los alumnos ya ven el nuevo plazo.");
     onCambio();
   };
@@ -156,6 +165,7 @@ function EditarTarea({ t, onCambio }) {
       <div className="form-grid">
         <label className="span2">Título<input value={v.titulo} onChange={(e) => setV({ ...v, titulo: e.target.value })} /></label>
         <label className="span2">Instrucciones<textarea rows={3} value={v.instrucciones} onChange={(e) => setV({ ...v, instrucciones: e.target.value })} /></label>
+        <CampoUnidad unidades={unidades} valor={v.unidad_id} onChange={(x) => { setV({ ...v, unidad_id: x }); setOk(""); }} />
         <CamposPlazo v={v} set={(c) => { setV({ ...v, ...c }); setOk(""); }} />
       </div>
       <p className="soft sm">Para dar más tiempo, cambia la fecha o la hora límite. Quien ya entregó no se ve afectado.</p>

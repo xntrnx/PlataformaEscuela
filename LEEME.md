@@ -33,7 +33,8 @@ App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagn�
 
 **Alumnos**
 - Materiales: descargar los PDF que publica su profesor, ordenados por curso y tipo.
-- Una tarjeta por curso con barra de progreso (unidades completadas / unidades del curso) y la unidad en la que van.
+- Una tarjeta por curso con barra de progreso (unidades terminadas / unidades de su grupo) y la unidad en la que van.
+- **Unidades** de su grupo, cada una con sus objetivos, su material para descargar y sus tareas.
 - **Anuncios**: sus próximas clases en línea con día, hora y cuenta regresiva (el botón *Conectarme a la clase* se
   destaca desde 15 minutos antes) y las fechas límite de tareas y exámenes.
 - Tareas con estado (pendiente, vencida, entregada, calificada, con retraso), su plazo a la vista y botón para subir PDF o audio (máx. 25 MB).
@@ -47,7 +48,10 @@ App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagn�
 **Profesores**
 - Materiales: subir libros, hojas de trabajo y otros PDF a cada grupo (máx. 50 MB), opcionalmente ligados a una tarea.
 - Sus grupos con avance y entregas por calificar.
-- Por grupo: marcar unidades terminadas, agendar clases en línea, asignar tareas y crear exámenes.
+- **Unidades** de cada grupo (también de los 1 a 1): quien imparte el grupo las crea, ordena, edita y marca como terminadas,
+  les sube material y les asigna tareas. La administración las puede ver, no cambiar (salvo que sea quien imparte el grupo).
+- **Bitácora de planeación**: por clase, fecha, unidad, objetivo, actividades y observaciones. No la ven los alumnos.
+- Por grupo: agendar clases en línea, asignar tareas y crear exámenes.
 - **Clases en línea** (meta: 3 por semana por curso): agenda una "semana tipo" (por ejemplo lun-mié-vie a las 6 pm durante
   4 semanas) o una clase suelta, con su enlace https. Ve cuántas lleva por semana ("2 de 3 agendadas · faltan 1"),
   y puede editar, cancelar, reactivar o quitar cada clase. Los alumnos las ven al instante.
@@ -67,13 +71,14 @@ App React (Vite) + Supabase. Usa el **mismo proyecto de Supabase** que el diagn�
 - **Cupos y espera**: cuántos alumnos hay inscritos y cuántos en espera, por curso y por grupo, con los nombres
   (inscritos, por confirmar su pago y lista de espera), lugares libres y cuántas clases en línea lleva cada grupo esta semana.
   Incluye una **lista de espera** para anotar a quien quiere entrar a un curso lleno, cambiar su estado y avisarle por WhatsApp.
-- Cursos: cursos con sus unidades en orden.
-- Grupos: crear grupos, asignar profesor y alumnos.
+- Cursos: crear y borrar cursos (las unidades ya no se capturan aquí).
+- Grupos: crear grupos, asignar profesor y alumnos. En **Alumno 1 a 1** se le crea a un alumno su grupo de 1 con sus clases
+  contratadas (no registra cobro); después se pueden sumar clases desde *Editar*.
 
 ## Puesta en marcha
 
 1. **Base de datos.** En Supabase > SQL Editor corre, en este orden:
-   `supabase/schema.sql`, `schema_v2.sql`, `schema_v3_aviso.sql`, `schema_v4_test.sql` `schema_v5_seguridad.sql`, `schema_v6_recursos.sql`, `schema_v7_inscripciones.sql`, `schema_v8_contratacion.sql` y `schema_v9_docencia.sql`.
+   `supabase/schema.sql`, `schema_v2.sql`, `schema_v3_aviso.sql`, `schema_v4_test.sql` `schema_v5_seguridad.sql`, `schema_v6_recursos.sql`, `schema_v7_inscripciones.sql`, `schema_v8_contratacion.sql`, `schema_v9_docencia.sql` y `schema_v10_unidades.sql`.
    Se puede volver a correr sin romper nada.
 2. **Tu usuario admin.** Authentication > Users > Add user (con tu correo). Luego en SQL Editor:
    ```sql

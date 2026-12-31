@@ -9,7 +9,7 @@ async function cargar(uid) {
   const ids = mias.map((m) => m.grupo_id);
   if (!ids.length) return [];
   return q(supabase.from("grupos")
-    .select("id, nombre, activo, curso:cursos(nombre), tareas(id, titulo), recursos(id, categoria, titulo, descripcion, archivo, nombre_archivo, tamano, creado, tarea_id)")
+    .select("id, nombre, activo, curso:cursos(nombre), tareas(id, titulo), unidades!unidades_grupo_id_fkey(id, titulo), recursos(id, unidad_id, categoria, titulo, descripcion, archivo, nombre_archivo, tamano, creado, tarea_id)")
     .in("id", ids).order("activo", { ascending: false }).order("creado"));
 }
 
@@ -36,7 +36,7 @@ export default function Materiales() {
         <section className="card" key={g.id}>
           <h2 style={{ marginBottom: 2 }}>{g.curso?.nombre}</h2>
           <p className="soft">{g.nombre}</p>
-          <ListaRecursos recursos={g.recursos.filter(filtro)} tareas={g.tareas} vacio={buscar ? "Nada coincide con tu búsqueda." : "Tu profesor todavía no ha publicado materiales en este curso."} />
+          <ListaRecursos recursos={g.recursos.filter(filtro)} tareas={g.tareas} unidades={g.unidades} vacio={buscar ? "Nada coincide con tu búsqueda." : "Tu profesor todavía no ha publicado materiales en este curso."} />
         </section>
       ))}
     </>

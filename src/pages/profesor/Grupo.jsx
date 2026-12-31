@@ -1,46 +1,61 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase, q } from "../../supabase";
+import { useAuth } from "../../auth";
 import { useLoad, Progress, Tabs, Cargando, Fallo, Vacio, Accion, Badge, fecha, fechaHora, pct, uno } from "../../ui";
 import { ListaRecursos, SubirRecurso } from "../../recursos";
 import { DiagnosticoResumen } from "../../diagnostico";
 import { ClasesEnLinea } from "../../clases";
 import { Tareas } from "./Tareas";
+import { Unidades } from "./Unidades";
+import { Bitacora } from "./Bitacora";
 import { unir } from "../../tiempo";
 
 const cargar = (id) => q(supabase.from("grupos")
-  .select(`id, nombre, tipo, clases_por_semana, curso:cursos(nombre, unidades(id, orden, titulo)), planes_particulares(id, clases_contratadas, clases_impartidas, diagnostico, estrategia), unidades_completadas(unidad_id, completada),
+  .select(`id, nombre, tipo, profesor_id, clases_por_semana, curso:cursos(nombre), unidades!unidades_grupo_id_fkey(id, orden, titulo, descripcion), planeaciones(id, fecha, unidad_id, objetivo, actividades, observaciones, creado), planes_particulares(id, clases_contratadas, clases_impartidas, diagnostico, estrategia), unidades_completadas(unidad_id, completada),
            grupo_alumnos(alumno:perfiles(id, nombre)),
            clases_online(id, inicia, duracion_min, tema, enlace, notas, estado),
-           tareas(id, titulo, instrucciones, tipo, abre, fecha_limite, permitir_tarde, puntos, creado, entregas(id, alumno_id, archivo, nombre_archivo, enviado, calificacion, comentario, calificado)),
+           tareas(id, unidad_id, titulo, instrucciones, tipo, abre, fecha_limite, permitir_tarde, puntos, creado, entregas(id, alumno_id, archivo, nombre_archivo, enviado, calificacion, comentario, calificado)),
            examenes(id, titulo, fecha, puntos, automatico, publicado, cierra, calificaciones_examen(alumno_id), examen_preguntas(id)),
-           recursos(id, categoria, titulo, descripcion, archivo, nombre_archivo, tamano, creado, tarea_id)`)
+           recursos(id, unidad_id, categoria, titulo, descripcion, archivo, nombre_archivo, tamano, creado, tarea_id)`)
   .eq("id", id).single());
 
 export default function Grupo() {
   const { id } = useParams();
   const [tab, setTab] = useState(null);
+  const [unidadTarea, setUnidadTarea] = useState("");
+  const { perfil } = useAuth();
   const { data: g, error, loading, reload } = useLoad(() => cargar(id), [id]);
   if (loading && !g) return <Cargando />;
   if (error) return <Fallo msg={error} />;
 
-  const unidades = [...(g.curso?.unidades || [])].sort((a, b) => a.orden - b.orden);
+  const unidades = [...(g.unidades || [])].sort((a, b) => a.orden - b.orden);
   const hechas = new Set(g.unidades_completadas.map((u) => u.unidad_id));
   const alumnos = g.grupo_alumnos.map((x) => x.alumno).filter(Boolean).sort((a, b) => a.nombre.localeCompare(b.nombre));
   const particular = g.tipo === "particular";
   const plan = uno(g.planes_particulares) || null;
-  const pestana = tab || (particular ? "plan" : "unidades");
+  const pestana = tab || (particular && plan ? "plan" : "unidades");
+  const puedeEditar = g.profesor_id === perfil.id; // unidades y bitácora son de quien imparte el grupo
+  const asignarEn = (unidadId) => { setUnidadTarea(unidadId); setTab("tareas"); };
+  const quitarRecurso = async (r) => {
+    if (!window.confirm(`¿Quitar "${r.titulo}"? Los alumnos ya no lo podrán descargar.`)) return;
+    await q(supabase.from("recursos").delete().eq("id", r.id));
+    await supabase.storage.from("recursos").remove([r.archivo]);
+    reload();
+  };
   const porCalificar = g.tareas.reduce((s, t) => s + t.entregas.filter((e) => e.calificacion == null).length, 0);
 
   return (
     <>
       <p className="migas"><Link to="/profesor">← Grupos</Link></p>
       <h1>{g.nombre}</h1>
-      <p className="soft">{g.curso?.nombre} · {alumnos.length} alumnos</p>
+      <p className="soft">{g.curso?.nombre} · {particular ? alumnos[0]?.nombre ?? "sin alumno" : `${alumnos.length} ${alumnos.length === 1 ? "alumno" : "alumnos"}`}</p>
       {!particular && <Progress value={pct(hechas.size, unidades.length)} label="Avance del grupo" />}
       {particular && plan && <Progress value={pct(plan.clases_impartidas, plan.clases_contratadas)} label="Clases impartidas" />}
-      <Tabs active={pestana} onChange={setTab} tabs={[
-        ...(particular ? [["plan", "Plan 1 a 1"]] : [["unidades", "Unidades"]]),
+      <Tabs active={pestana} onChange={(t) => { setUnidadTarea(""); setTab(t); }} tabs={[
+        ...(particular ? [["plan", "Plan 1 a 1"]] : []),
+        ["unidades", "Unidades"],
+        ["bitacora", "Bitácora"],
         ["clases", "Clases en línea"],
         ["materiales", "Materiales"],
         ["tareas", porCalificar ? `Tareas (${porCalificar} por calificar)` : "Tareas"],
@@ -48,36 +63,17 @@ export default function Grupo() {
         ...(particular ? [] : [["alumnos", "Alumnos"]]),
       ]} />
       {pestana === "plan" && plan && <Plan plan={plan} onCambio={reload} />}
-      {pestana === "unidades" && <Unidades grupoId={g.id} unidades={unidades} hechas={hechas} onCambio={reload} />}
+      {pestana === "unidades" && <Unidades g={g} unidades={unidades} hechas={hechas} puedeEditar={puedeEditar} onCambio={reload} onQuitarRecurso={quitarRecurso} onAsignarTarea={asignarEn} />}
+      {pestana === "bitacora" && <Bitacora g={g} unidades={unidades} puedeEditar={puedeEditar} onCambio={reload} />}
       {pestana === "clases" && <ClasesEnLinea g={g} onCambio={reload} />}
-      {pestana === "materiales" && <Materiales g={g} onCambio={reload} />}
-      {pestana === "tareas" && <Tareas g={g} alumnos={alumnos} onCambio={reload} />}
+      {pestana === "materiales" && <Materiales g={g} unidades={unidades} onQuitar={quitarRecurso} onCambio={reload} />}
+      {pestana === "tareas" && <Tareas g={g} alumnos={alumnos} unidades={unidades} unidadInicial={unidadTarea} onCambio={reload} />}
       {pestana === "examenes" && <Examenes g={g} total={alumnos.length} onCambio={reload} />}
       {pestana === "alumnos" && (
         <section className="card">{!alumnos.length ? <Vacio>Sin alumnos. La administración los agrega al grupo.</Vacio> :
           <ul className="simple">{alumnos.map((a) => <li key={a.id}>{a.nombre}</li>)}</ul>}</section>
       )}
     </>
-  );
-}
-
-function Unidades({ grupoId, unidades, hechas, onCambio }) {
-  if (!unidades.length) return <section className="card"><Vacio>El curso no tiene unidades. La administración las agrega en Cursos.</Vacio></section>;
-  const marcar = async (u) => {
-    if (hechas.has(u.id)) await q(supabase.from("unidades_completadas").delete().eq("grupo_id", grupoId).eq("unidad_id", u.id));
-    else await q(supabase.from("unidades_completadas").insert({ grupo_id: grupoId, unidad_id: u.id }));
-    onCambio();
-  };
-  return (
-    <section className="card">
-      <p className="soft sm">Marca cada unidad cuando el grupo la termine. Los alumnos ven su barra de progreso con esto.</p>
-      <ul className="checks">{unidades.map((u, i) => (
-        <li key={u.id}>
-          <label><input type="checkbox" checked={hechas.has(u.id)} onChange={() => marcar(u).catch((e) => alert(e.message))} />
-            <span>{i + 1}. {u.titulo}</span></label>
-        </li>
-      ))}</ul>
-    </section>
   );
 }
 
@@ -137,23 +133,17 @@ function Examenes({ g, total, onCambio }) {
   );
 }
 
-function Materiales({ g, onCambio }) {
-  const quitar = async (r) => {
-    if (!window.confirm(`¿Quitar "${r.titulo}"? Los alumnos ya no lo podrán descargar.`)) return;
-    await q(supabase.from("recursos").delete().eq("id", r.id));
-    await supabase.storage.from("recursos").remove([r.archivo]);
-    onCambio();
-  };
+function Materiales({ g, unidades, onQuitar, onCambio }) {
   return (
     <>
       <section className="card">
         <h2>Subir material</h2>
         <p className="soft sm">Libros, hojas de trabajo y otros PDF. Solo los alumnos de este grupo los pueden ver y descargar.</p>
-        <SubirRecurso grupoId={g.id} tareas={g.tareas} onDone={onCambio} />
+        <SubirRecurso grupoId={g.id} tareas={g.tareas} unidades={unidades} onDone={onCambio} />
       </section>
       <section className="card">
         <h2>Materiales del grupo ({g.recursos.length})</h2>
-        <ListaRecursos recursos={g.recursos} tareas={g.tareas} onBorrar={quitar} vacio="Todavía no has subido materiales a este grupo." />
+        <ListaRecursos recursos={g.recursos} tareas={g.tareas} unidades={unidades} onBorrar={onQuitar} vacio="Todavía no has subido materiales a este grupo." />
       </section>
     </>
   );

@@ -17,9 +17,9 @@ async function cargar(uid) {
   const desde = new Date(Date.now() - 6 * 3600e3).toISOString(); // clases que empezaron hace poco todavía pueden estar en curso
   const [grupos, tareas, examenes, clases, pagos] = await Promise.all([
     q(supabase.from("grupos")
-      .select("id, nombre, activo, tipo, planes_particulares(clases_contratadas, clases_impartidas, estrategia), curso:cursos(nombre, unidades(id, orden, titulo)), profesor:perfiles!grupos_profesor_id_fkey(nombre), unidades_completadas(unidad_id)")
+      .select("id, nombre, activo, tipo, planes_particulares(clases_contratadas, clases_impartidas, estrategia), curso:cursos(nombre), profesor:perfiles!grupos_profesor_id_fkey(nombre), unidades!unidades_grupo_id_fkey(id, orden, titulo, descripcion), recursos(id, unidad_id, titulo, archivo, nombre_archivo), unidades_completadas(unidad_id)")
       .in("id", ids).order("creado")),
-    q(supabase.from("tareas").select("id, grupo_id, titulo, instrucciones, tipo, abre, fecha_limite, permitir_tarde, puntos, entregas(id, archivo, nombre_archivo, enviado, calificacion, comentario), recursos(id, titulo, archivo, nombre_archivo)")
+    q(supabase.from("tareas").select("id, grupo_id, unidad_id, titulo, instrucciones, tipo, abre, fecha_limite, permitir_tarde, puntos, entregas(id, archivo, nombre_archivo, enviado, calificacion, comentario), recursos(id, titulo, archivo, nombre_archivo)")
       .in("grupo_id", ids).order("fecha_limite", { ascending: true, nullsFirst: false })),
     q(supabase.from("examenes").select("id, grupo_id, titulo, fecha, puntos, automatico, publicado, cierra, calificaciones_examen(puntaje, comentario), examen_preguntas(id), examen_intentos(id)")
       .in("grupo_id", ids).order("fecha")),
@@ -150,7 +150,7 @@ function Anuncios({ data }) {
 }
 
 function Curso({ g, uid, tareas, examenes, onCambio }) {
-  const unidades = [...(g.curso?.unidades || [])].sort((a, b) => a.orden - b.orden);
+  const unidades = [...(g.unidades || [])].sort((a, b) => a.orden - b.orden);
   const hechas = new Set(g.unidades_completadas.map((u) => u.unidad_id));
   const avance = pct(unidades.filter((u) => hechas.has(u.id)).length, unidades.length);
   const siguiente = unidades.find((u) => !hechas.has(u.id));
@@ -177,7 +177,13 @@ function Curso({ g, uid, tareas, examenes, onCambio }) {
         </>) : null;
       })() : (<>
         <Progress value={avance} label={"Progreso de " + (g.curso?.nombre || "curso")} />
-        <p className="soft sm">{unidades.length ? (siguiente ? `Vas en: ${siguiente.titulo}` : "Completaste todas las unidades") : "El curso aún no tiene unidades."}</p>
+        <p className="soft sm">{unidades.length ? (siguiente ? `Vas en: ${siguiente.titulo}` : "Completaste todas las unidades") : "Tu profesor todavía no ha publicado las unidades."}</p>
+      </>)}
+
+      {unidades.length > 0 && (<>
+        <h3>Unidades</h3>
+        <ul className="lista">{unidades.map((u, i) => <UnidadAlumno key={u.id} u={u} n={i + 1} hecha={hechas.has(u.id)} actual={u.id === siguiente?.id}
+          recursos={g.recursos.filter((r) => r.unidad_id === u.id)} tareas={tareas.filter((t) => t.unidad_id === u.id)} />)}</ul>
       </>)}
 
       <Avance tareas={tareas} />
@@ -198,6 +204,21 @@ function Curso({ g, uid, tareas, examenes, onCambio }) {
           <tbody>{notas.map((x) => <tr key={x.k}><td>{x.n}</td><td>{x.tipo}</td><td className="n">{x.v} / {x.max}</td><td>{x.c || ""}</td></tr>)}</tbody></table>
       )}
     </section>
+  );
+}
+
+function UnidadAlumno({ u, n, hecha, actual, recursos, tareas }) {
+  return (
+    <li className="tarea unidad">
+      <details open={actual}>
+        <summary><b>{n}. {u.titulo}</b> {hecha ? <Badge tono="verde">Terminada</Badge> : actual ? <Badge tono="azul">En curso</Badge> : null}</summary>
+        {u.descripcion && <p className="instr">{u.descripcion}</p>}
+        {recursos.length > 0
+          ? <p className="sm material">Material: {recursos.map((r, i) => <span key={r.id}>{i > 0 && " · "}<Accion className="link" onClick={() => descargarRecurso(r)}>{r.titulo} (PDF)</Accion></span>)}</p>
+          : <p className="soft sm">Sin material todavía.</p>}
+        {tareas.length > 0 && <p className="sm">Tareas: {tareas.map((t) => t.titulo).join(" · ")}</p>}
+      </details>
+    </li>
   );
 }
 

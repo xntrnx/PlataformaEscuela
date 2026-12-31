@@ -130,7 +130,7 @@ input.corto{max-width:110px}
 .checks{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:2px}
 .checks label{display:flex;gap:12px;align-items:center;font-weight:500;font-size:16px;min-height:44px;cursor:pointer;padding:0 6px;border-radius:var(--radio)}.checks label:hover{background:var(--papel)}
 .simple{margin:0;padding-left:20px;display:grid;gap:4px}
-.unidades{padding-left:22px;margin:8px 0 14px;display:grid;gap:6px}.unidades li{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.unidad summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.unidad .editar>.btn{margin-top:12px}.unidad .editar .recursos-grupo{margin-bottom:16px}
 .acciones{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .editar{border-top:1px solid var(--linea);margin-top:14px;padding-top:14px}
 .clave{background:var(--papel);border:1px dashed var(--azul);border-radius:var(--radio);padding:14px 16px;margin-top:16px}.clave p{margin:0 0 6px}

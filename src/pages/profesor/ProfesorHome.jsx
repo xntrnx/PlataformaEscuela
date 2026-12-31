@@ -9,7 +9,7 @@ export default function ProfesorHome() {
   const { data, error, loading } = useLoad(async () => {
     const semana = inicioSemana();
     let consulta = supabase.from("grupos")
-      .select("id, nombre, activo, inicio, tipo, clases_por_semana, planes_particulares(clases_contratadas, clases_impartidas), curso:cursos(nombre, unidades(id)), unidades_completadas(unidad_id), grupo_alumnos(alumno_id), clases_online(inicia, estado), tareas(id, entregas(id, calificacion))")
+      .select("id, nombre, activo, inicio, tipo, clases_por_semana, planes_particulares(clases_contratadas, clases_impartidas), curso:cursos(nombre), unidades!unidades_grupo_id_fkey(id), unidades_completadas(unidad_id), grupo_alumnos(alumno_id), clases_online(inicia, estado), tareas(id, entregas(id, calificacion))")
       .gte("clases_online.inicia", semana.toISOString()).lt("clases_online.inicia", sumarDias(semana, 7).toISOString())
       .order("activo", { ascending: false }).order("creado");
     if (perfil.rol === "profesor") consulta = consulta.eq("profesor_id", perfil.id);
@@ -23,7 +23,7 @@ export default function ProfesorHome() {
       <header className="encabezado">
         <p className="eyebrow">Docencia</p>
         <h1>{perfil.rol === "admin" ? "Todos los grupos" : "Mis grupos"}</h1>
-        <p className="soft">Entra a un grupo para agendar clases en línea, marcar unidades, asignar tareas con su plazo, crear exámenes y calificar.</p>
+        <p className="soft">Entra a un grupo para armar sus unidades y material, planear tus clases, agendarlas, asignar tareas y calificar.</p>
       </header>
       {!data.length && <Vacio>No tienes grupos asignados. La administración los asigna desde su panel.</Vacio>}
       <div className="grid">
@@ -37,7 +37,7 @@ export default function ProfesorHome() {
               <p className="soft">{g.tipo === "particular" ? `1 a 1 · ${uno(g.planes_particulares)?.clases_impartidas ?? 0}/${uno(g.planes_particulares)?.clases_contratadas ?? 0} clases` : `${g.curso?.nombre} · ${g.grupo_alumnos.length} alumnos`}{!g.activo ? " · inactivo" : ""}</p>
               {g.tipo === "particular"
                 ? <Progress value={pct(uno(g.planes_particulares)?.clases_impartidas || 0, uno(g.planes_particulares)?.clases_contratadas || 0)} label="Clases impartidas" />
-                : <Progress value={pct(g.unidades_completadas.length, g.curso?.unidades.length || 0)} label="Avance del grupo" />}
+                : <Progress value={pct(g.unidades_completadas.length, g.unidades.length)} label="Avance del grupo" />}
               {g.tipo === "grupal" && g.activo && (
                 <p className={faltan ? "aviso-num" : "soft sm"}>Clases en línea esta semana: {agendadas} de {g.clases_por_semana}{faltan ? ` · faltan ${faltan} por agendar` : ""}</p>
               )}
