@@ -222,37 +222,37 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 }
 
 /* Portada: bloque principal */
-.inicio-hero{padding:clamp(40px,5.5vw,76px) 0 clamp(56px,7vw,92px);overflow:clip}
-/* Alineado arriba: el titular no se mueve cuando la tarjeta crece al elegir. */
-.inicio-hero .envoltura{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"texto elige" "extra elige";grid-template-rows:auto 1fr;column-gap:clamp(40px,7vw,104px);align-items:start}
-.hero-texto{grid-area:texto;padding-top:14px}.hero-extra{grid-area:extra}.elige{grid-area:elige}
-.inicio-hero h1{font-size:clamp(40px,5.2vw,68px);line-height:1.02;letter-spacing:-.028em;margin:0 0 24px}
+.inicio-hero{padding:clamp(40px,5.5vw,76px) 0 clamp(52px,6vw,80px);overflow:clip;text-align:center}
+.inicio-hero .envoltura{max-width:1040px}
+.inicio-hero h1{font-size:clamp(40px,5.6vw,70px);line-height:1.04;letter-spacing:-.028em;margin:0 0 20px}
 .inicio-hero h1 em,.pag-cab h1 em{font-style:italic;color:var(--acento-claro)}
-.inicio-hero .lede{font-size:clamp(17px,1.5vw,20px);color:var(--sobre-azul);max-width:42ch;margin:0 0 36px}
+.inicio-hero .lede{font-size:clamp(17px,1.5vw,20px);color:var(--sobre-azul);max-width:54ch;margin:0 auto 34px}
 .hero-meta{font:500 12px var(--mono);letter-spacing:.02em;color:var(--sobre-azul);margin:22px 0 0}
-/* Portada: elección Business / Scholar */
-.elige{background:var(--blanco);color:var(--tinta);border-radius:16px;padding:clamp(20px,2.6vw,30px);box-shadow:14px 16px 0 0 var(--azul-3),0 40px 80px -24px rgba(0,0,0,.5)}
-.elige h2{font-size:clamp(21px,2vw,25px);line-height:1.2;margin:0 0 16px}
-.dual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.dual button{display:grid;gap:2px;justify-items:center;text-align:center;min-height:96px;padding:18px 10px;border:1.5px solid var(--linea);border-radius:12px;background:var(--superficie);color:var(--azul);cursor:pointer;transition:background .15s,color .15s,border-color .15s,min-height .2s}
-.dual button:hover{border-color:var(--azul)}
-.dual button.si{background:var(--azul);border-color:var(--azul);color:var(--blanco)}
-.dual b{font:500 22px/1.2 var(--serif)}.dual span{font:500 13px var(--sans)}
-.elige.abierto .dual button{min-height:64px;padding:10px}
-.elige .elige-nota{font-size:13px;line-height:1.5;color:var(--tinta-2);margin:14px 0 0}
-.sugerencias{animation:entra .35s ease-out}
-.sugerencias h3{font:600 14px var(--sans);color:var(--tinta);margin:14px 0 6px}
-.sugerencias .cert-chips{margin:0;gap:7px}
-.especialidad{display:grid;gap:12px;justify-items:start;border-top:1px solid var(--linea);margin-top:16px}
+/* Portada: los dos caminos (Business / Scholar) y su panel desplegable */
+.caminos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,22px)}
+.camino{display:grid;justify-items:center;align-content:center;gap:8px;min-height:clamp(168px,20vw,232px);padding:24px 14px;border:2px solid var(--blanco);border-radius:18px;background:var(--blanco);color:var(--azul);cursor:pointer;box-shadow:0 24px 48px -22px rgba(0,0,0,.55);transition:transform .15s,background .15s,color .15s,border-color .15s}
+.camino:hover{transform:translateY(-3px);border-color:var(--acento-claro)}
+.camino b{font:500 clamp(30px,4.6vw,52px)/1.05 var(--serif);letter-spacing:-.02em}
+.camino span{font:600 clamp(15px,1.6vw,19px) var(--sans)}
+.camino small{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font:600 clamp(12.5px,1.3vw,14.5px) var(--sans);color:var(--blanco);background:var(--azul);border-radius:999px;padding:9px 16px}
+.camino small i{font-style:normal}
+.caminos.con-eleccion .camino:not(.si){background:transparent;color:var(--blanco);border-color:var(--linea-osc);box-shadow:none}
+.caminos.con-eleccion .camino:not(.si) small{background:var(--blanco);color:var(--azul)}
+.camino.si{border-color:var(--acento-claro);box-shadow:0 0 0 3px var(--acento-claro)}
+#panel-camino{scroll-margin:84px 0 16px}
+.camino-panel{margin-top:clamp(14px,2vw,22px);background:var(--blanco);color:var(--tinta);border-radius:18px;padding:clamp(20px,3vw,36px);text-align:left;box-shadow:0 30px 60px -28px rgba(0,0,0,.55);animation:entra .35s ease-out}
+.camino-panel h2{font-size:clamp(22px,2.4vw,30px);line-height:1.2;margin:0 0 6px}
+.camino-panel h3{font:600 14.5px var(--sans);color:var(--tinta);margin:0 0 10px}
+.camino-panel .camino-nota{margin:0 0 22px;font-size:14px;color:var(--tinta-2)}
+.camino-casos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:20px 28px}
+.camino-casos .cert-chips{margin:0}
+.especialidad{display:flex;justify-content:space-between;align-items:center;gap:14px 28px;flex-wrap:wrap;border-top:1px solid var(--linea);margin:24px 0 6px;padding-top:20px}
+.especialidad h3{margin:0 0 4px}
 .especialidad p{margin:0;font-size:14px;color:var(--tinta-2)}
-.sitio .inicio-hero .elige .especialidad .btn{background:var(--azul);color:var(--blanco)}
-.sitio .inicio-hero .elige .especialidad .btn:hover{background:var(--azul-3)}
-.elige .cert-chips a{min-height:36px;padding:6px 13px}
-@media(max-width:860px){
-  .inicio-hero .envoltura{grid-template-columns:minmax(0,1fr);grid-template-areas:"texto" "elige" "extra";grid-template-rows:none;row-gap:28px}
-  .hero-texto{padding-top:0}.inicio-hero .lede{margin-bottom:0}
-  .elige{margin-right:14px}
-}
+.sitio .inicio-hero .camino-panel .btn{background:var(--azul);color:var(--blanco)}
+.sitio .inicio-hero .camino-panel .btn:hover{background:var(--azul-3)}
+.inicio-hero .hero-meta{margin-top:28px}
+@media(max-width:480px){.camino{min-height:156px;padding:18px 8px}.camino small{padding:8px 11px}}
 
 /* Páginas internas: encabezado */
 .pag-cab{padding:clamp(48px,7vw,88px) 0 clamp(44px,6vw,80px)}
@@ -374,6 +374,10 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .opcion i{font:600 12px var(--mono);font-style:normal;width:26px;height:26px;flex:none;display:grid;place-items:center;border:1.5px solid var(--tinta-3);border-radius:4px}
 .opcion[aria-pressed=true]{border-color:var(--azul);background:var(--seleccion)}.opcion[aria-pressed=true] i{background:var(--azul);border-color:var(--azul);color:var(--blanco)}
 .test-acciones{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:20px;flex-wrap:wrap}
+.examen .lectura{white-space:pre-line}
+.por-area{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 18px;padding:0}
+.por-area li{display:grid;gap:2px;justify-items:center;border:1px solid var(--linea);border-radius:var(--radio);padding:10px 6px;background:var(--superficie);font-size:13px;color:var(--tinta-2)}
+.por-area b{font:500 20px var(--serif);color:var(--azul)}
 .medidor{display:block;width:min(300px,100%);margin:8px auto 0}
 .resultado-nivel{text-align:center;font:500 clamp(32px,6vw,44px)/1.05 var(--serif);margin:6px 0 4px}
 .resultado-puntos{text-align:center;font:500 12px var(--mono);color:var(--tinta-2);margin-bottom:20px}

@@ -65,7 +65,8 @@ async function prepararContratacion(cliente: Db, body: Record<string, unknown>) 
   const { count } = await cliente.from("solicitudes_inscripcion").select("id", { count: "exact", head: true }).eq("email", email).gte("creado", hace1h);
   if ((count ?? 0) >= 5) throw new Error("Demasiados intentos. Espera un poco o escríbenos.");
 
-  const diagnostico = tipo === "particular" && body.diagnostico && typeof body.diagnostico === "object"
+  // Examen diagnóstico (todos) y, en clases 1 a 1, las necesidades del alumno
+  const diagnostico = body.diagnostico && typeof body.diagnostico === "object"
     ? JSON.parse(JSON.stringify(body.diagnostico).slice(0, 20000)) : null;
   const fila = {
     escuela, tipo, grupo_id: grupo?.id ?? null, clases, diagnostico, nombre, email, telefono, tutor_nombre: tutor, sesion, monto,

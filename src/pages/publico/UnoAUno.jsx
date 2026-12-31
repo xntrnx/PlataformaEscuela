@@ -4,7 +4,7 @@ import { peso, useTarifas } from "../../tarifas";
 import { Cabecera, CierreSitio, EncabezadoPagina, PieSitio } from "./Sitio";
 
 const PASOS = [
-  ["01", "Diagnóstico a fondo", "Al inscribirte nos cuentas tu objetivo, tu fecha y lo que más se te dificulta."],
+  ["01", "Diagnóstico a fondo", "Al inscribirte haces el examen diagnóstico y nos cuentas tu objetivo, tu fecha y lo que más se te dificulta."],
   ["02", "Tu estrategia", "Tu profesor diseña un plan para ti antes de la primera clase."],
   ["03", "Clases y seguimiento", "Agendan los horarios juntos; materiales y avance quedan en la plataforma."],
 ];

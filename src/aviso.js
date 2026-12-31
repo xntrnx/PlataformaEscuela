@@ -4,8 +4,8 @@
 import { ESCUELA_NOMBRE } from "./supabase";
 import { ESCUELA } from "./escuela";
 
-export const AVISO_VERSION = "2026-12-b";
-export const AVISO_FECHA = "30 de diciembre de 2026";
+export const AVISO_VERSION = "2026-12-c";
+export const AVISO_FECHA = "31 de diciembre de 2026";
 
 const env = import.meta.env;
 export const RESPONSABLE = env.VITE_RESPONSABLE || "englishwithbeatriz";
@@ -24,6 +24,7 @@ export const SECCIONES = [
     "Para darte el servicio usamos estos datos:",
     [
       "Identificación y contacto: nombre completo, correo electrónico y, si nos lo das, número de teléfono o WhatsApp.",
+      "De ingreso: el resultado de tu examen diagnóstico y, en clases 1 a 1, lo que nos cuentas sobre tus objetivos, experiencia, dificultades y disponibilidad.",
       "Académicos: grupos y cursos en los que estás inscrito, avance por unidades, tareas entregadas, calificaciones de tareas y exámenes y comentarios de tus profesores.",
       "Evidencias de trabajo: los archivos PDF y las grabaciones de audio que subes como tareas. Las grabaciones contienen tu voz; las usamos solo para evaluar tu desempeño, nunca para identificarte por medios biométricos.",
       "Administrativos y de pago: cargos, montos, fechas de pago y método de pago. No guardamos números de tarjeta ni de cuentas bancarias.",
@@ -35,6 +36,7 @@ export const SECCIONES = [
     "Finalidades necesarias para el servicio (no requieren tu consentimiento por separado, porque sin ellas no podemos darte clases):",
     [
       "Darte acceso a la plataforma e inscribirte en tus grupos y cursos.",
+      "Ubicar tu nivel y diseñar tu estrategia de aprendizaje.",
       "Asignarte tareas y exámenes, recibir tus evidencias, evaluarlas y mostrarte tu progreso y calificaciones.",
       "Llevar el control de tus pagos, emitir recordatorios y, si lo pides, comprobantes o facturas.",
       "Comunicarnos contigo sobre horarios, cambios de grupo, avisos del curso y temas administrativos.",

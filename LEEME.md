@@ -2,11 +2,11 @@
 
 ## Qué hay en el dominio
 
-- `englishwithbeatriz.com/` → portada: qué ofrece la escuela, elección *Business* (trabajo) o *Scholar* (escuela) con las certificaciones sugeridas (cada etiqueta lleva a inscripción) y sus clases 1 a 1; y la sección de estrategia (análisis de necesidades, plan y práctica real, con ejemplos). La elección queda en `?perfil=business|scholar`.
+- `englishwithbeatriz.com/` → portada: qué ofrece la escuela y dos botones grandes, *Business* (trabajo) y *Scholar* (estudios), que despliegan las certificaciones que se preparan en grupo (cada etiqueta lleva a inscripción) y las clases 1 a 1; y la sección de estrategia (análisis de necesidades, plan y práctica real, con ejemplos). La elección queda en `?perfil=business|scholar`.
 - `#/certificaciones` → catálogo de certificaciones con filtro por camino (`?para=business|scholar`) y un botón *Inscribirme* en cada una. `#/cursos` redirige aquí.
 - `#/uno-a-uno` → cómo funcionan las clases 1 a 1, para qué sirven y sus paquetes.
 - `#/metodo` → cómo funciona y lo que distingue a la escuela.
-- `#/diagnostico` → test de ubicación (14 preguntas del sitio original), resultado con medidor y certificaciones recomendadas para ese nivel. Registra de forma anónima en `eventos`.
+- `#/diagnostico` → examen diagnóstico (24 preguntas, unos 10 minutos, con dos lecturas; en `src/test-nivel.jsx`), resultado con medidor y certificaciones recomendadas para ese nivel. Registra de forma anónima en `eventos`.
 - `#/contratar` → proceso de inscripción. Los botones del sitio entran por aquí: `?curso=<id>` (por ejemplo `toefl-ibt`, `b2-first`) salta directo a elegir grupo de esa certificación (los muestra primero; si no hay, ofrece 1 a 1 o avisar) y `?servicio=particular` abre las clases 1 a 1 (`&clases=8` preselecciona el paquete).
 - `#/entrar` (y `#/entrar/alumnos`, `/profesores`, `/administracion`) → inicio de sesión; en el menú del sitio es el botón **Acceso**.
 - Para medir campañas, comparte `englishwithbeatriz.com/?src=fb-enero#/diagnostico`.

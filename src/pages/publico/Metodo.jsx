@@ -2,7 +2,7 @@ import { DIFERENCIADORES } from "../../escuela";
 import { Cabecera, CierreSitio, EncabezadoPagina, PieSitio } from "./Sitio";
 
 const PASOS = [
-  ["01", "Conoce tu punto de partida", "14 preguntas de gramática, vocabulario y lectura. Al terminar ves tu nivel y a qué certificaciones puedes apuntar."],
+  ["01", "Conoce tu punto de partida", "Un examen diagnóstico de unos 10 minutos con gramática, vocabulario y lectura. Al terminar ves tu nivel y a qué certificaciones puedes apuntar."],
   ["02", "Elige tu certificación", "Te inscribes en línea, en el grupo de tu examen o en clases 1 a 1."],
   ["03", "Prepárate con seguimiento", "En la plataforma ves tus clases en línea, descargas materiales, entregas tareas, presentas prácticas de examen y consultas tus calificaciones."],
 ];

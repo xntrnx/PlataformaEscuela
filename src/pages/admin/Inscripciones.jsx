@@ -144,7 +144,7 @@ export default function Inscripciones() {
                     {s.estado === "pagada" && s.telefono && <Accion className={"btn sm " + (s.acceso_enviado ? "ghost" : "ok")} onClick={() => enviarWhatsApp(s)}>{s.acceso_enviado ? "Reenviar acceso" : s.correo_enviado ? "Enviar acceso por WhatsApp" : "Generar contraseña y enviar por WhatsApp"}</Accion>}
                     {s.estado === "pagada" && s.correo_enviado && <Accion className="btn ghost sm" onClick={() => reenviarCorreo(s)}>Reenviar correo</Accion>}
                     {s.estado === "error" && <Accion className="btn sm" onClick={() => reintentar(s)}>Reintentar</Accion>}
-                    {(s.contrato_texto || s.diagnostico) && <button className="btn ghost sm" onClick={() => setDetalle(detalle?.id === s.id ? null : s)}>{detalle?.id === s.id ? "Ocultar" : "Ver contrato"}</button>}
+                    {(s.contrato_texto || s.diagnostico) && <button className="btn ghost sm" onClick={() => setDetalle(detalle?.id === s.id ? null : s)}>{detalle?.id === s.id ? "Ocultar" : "Ver detalle"}</button>}
                   </td>
                 </tr>
               );
@@ -155,7 +155,7 @@ export default function Inscripciones() {
       {detalle && (
         <section className="card" id="detalle">
           <div className="fila-titulo"><h2>{detalle.nombre} · folio {folio(detalle)}</h2><button className="btn ghost sm" onClick={() => setDetalle(null)}>Cerrar</button></div>
-          {detalle.diagnostico && <><h3>Diagnóstico de necesidades</h3><DiagnosticoResumen d={detalle.diagnostico} /></>}
+          {detalle.diagnostico && <><h3>Diagnóstico</h3><DiagnosticoResumen d={detalle.diagnostico} /></>}
           {detalle.contrato_texto && <>
             <h3>Contrato aceptado</h3>
             <p className="soft sm">Versión {detalle.contrato_version} · aceptado el {fechaHora(detalle.contrato_aceptado)}</p>

@@ -6,33 +6,9 @@ import { RESPONSABLE, DOMICILIO, CORREO, CONTACTO } from "../../aviso";
 import { CERTS_POR_NIVEL, certPorId, rutaInscripcion } from "../../certificaciones";
 import { peso, useTarifas } from "../../tarifas";
 import { Cabecera } from "./Sitio";
+import { MINUTOS, NIVEL, TOTAL, Opciones, Pregunta, PorArea, calificar, guardarExamen, lecturaNueva } from "../../test-nivel";
 
-// Preguntas del test de ubicación de englishwithbeatriz.com
-const LECTURA = "Ana works at a small marketing company in Mexico City. Every morning, she checks her emails before the rest of the team arrives. Last month, she was asked to lead a project for a new client. She felt nervous at first, but her team was very supportive. Now, she is much more confident in her role.";
-const S1 = "Sección 1 — Gramática y estructuras", S2 = "Sección 2 — Vocabulario en contexto", S3 = "Sección 3 — Comprensión de lectura";
-const PREGUNTAS = [
-  { s: S1, q: "My sister ___ in Mexico City.", o: ["lives", "live", "living", "lived"], a: 0 },
-  { s: S1, q: "There ___ two books on the table.", o: ["is", "are", "be", "being"], a: 1 },
-  { s: S1, q: "One mouse, two ___.", o: ["mouses", "mouse", "mice", "mices"], a: 2 },
-  { s: S1, q: "If it rains tomorrow, we ___ the picnic.", o: ["cancel", "canceled", "are cancel", "will cancel"], a: 3 },
-  { s: S1, q: "She's been working here ___ 2019.", o: ["since", "for", "from", "at"], a: 0 },
-  { s: S1, q: "If I ___ known about the meeting, I would have attended.", o: ["have", "had", "would have", "has"], a: 1 },
-  { s: S1, q: "The bridge ___ in 1930.", o: ["built", "has build", "was built", "is building"], a: 2 },
-  { s: S2, q: "Could you turn ___ the volume? It's too loud.", o: ["off", "over", "up", "down"], a: 3 },
-  { s: S2, q: "I wish I ___ more time to study.", o: ["had", "have", "would have", "has"], a: 0 },
-  { s: S2, q: "She's very ___ about her new job — she can't stop talking about it.", o: ["bored", "excited", "tired", "worried"], a: 1 },
-  { s: S2, q: "After the long meeting, he was completely ___ and needed a coffee.", o: ["thrilled", "curious", "exhausted", "relaxed"], a: 2 },
-  { s: S3, lectura: true, q: "What is Ana's job related to?", o: ["Teaching", "Engineering", "Design", "Marketing"], a: 3 },
-  { s: S3, lectura: true, q: "What happened last month?", o: ["She was asked to lead a project", "She quit her job", "She moved to a new city", "She changed her email"], a: 0 },
-  { s: S3, lectura: true, q: "How does Ana feel now?", o: ["Nervous", "More confident", "Confused", "Indifferent"], a: 1 },
-];
 const URGENCIAS = [["asap", "Lo antes posible", "CAL"], ["mes", "Este mes", "CAL"], ["3meses", "En los próximos 3 meses", "TIB"], ["explorando", "Solo estoy explorando", "FRI"]];
-const NIVEL = [
-  { max: 4, n: "Principiante", c: "PRI", txt: "Estás construyendo las bases. Con práctica constante en los fundamentos puedes apuntar a tu primer certificado." },
-  { max: 9, n: "Intermedio", c: "INT", txt: "Ya tienes bases sólidas. Con preparación enfocada en el formato del examen puedes certificar tu nivel." },
-  { max: 14, n: "Avanzado", c: "AVA", txt: "Tu nivel es alto. Lo que sigue es afinar estrategia, tiempos y precisión para el examen que necesitas." },
-];
-const LETRAS = ["A", "B", "C", "D", "E"];
 const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const nuevaSesion = () => { const r = new Uint8Array(5); crypto.getRandomValues(r); return Array.from(r, (n) => ABC[n % ABC.length]).join(""); };
 
@@ -46,14 +22,14 @@ export default function Diagnostico() {
   }, [search]);
   const [sesion, setSesion] = useState(nuevaSesion);
   const enviados = useRef(new Set());
-  const [paso, setPaso] = useState(-1); // -1 intro, 0..13 preguntas, 14 urgencia, 15 nombre, 16 resultado
-  const [resp, setResp] = useState(Array(PREGUNTAS.length).fill(null));
+  const [paso, setPaso] = useState(-1); // -1 intro, 0..N-1 preguntas, N urgencia, N+1 nombre, N+2 resultado
+  const [resp, setResp] = useState(() => Array(TOTAL).fill(null));
   const [urg, setUrg] = useState(null);
   const [nombre, setNombre] = useState("");
   const [acepto, setAcepto] = useState(false);
   const titulo = useRef(null);
 
-  useEffect(() => { window.scrollTo(0, 0); titulo.current?.focus(); }, [paso]);
+  useEffect(() => { window.scrollTo(0, 0); titulo.current?.focus({ preventScroll: lecturaNueva(paso) }); }, [paso]);
 
   function registrar(p, extra = {}) {
     const k = sesion + p;
@@ -62,42 +38,36 @@ export default function Diagnostico() {
     supabase.from("eventos").insert({ escuela: ESCUELA.codigo, sesion, paso: p, origen, ...extra }).then(() => {}, () => {});
   }
 
-  const N = PREGUNTAS.length;
-  const puntaje = resp.reduce((s, r, i) => s + (r === PREGUNTAS[i].a ? 1 : 0), 0);
-  const nivel = NIVEL.find((l) => puntaje <= l.max);
+  const N = TOTAL;
+  const resultado = calificar(resp);
+  const { puntaje } = resultado;
+  const nivel = NIVEL.find((l) => l.c === resultado.nivel);
   const total = N + 2;
   const avance = paso < 0 ? 0 : Math.min(100, Math.round((paso / total) * 100));
 
   const elegir = (fn, siguiente) => (i) => { fn(i); setTimeout(() => setPaso(siguiente), 200); };
-  const Opciones = ({ items, sel, onPick }) => (
-    <div className="opciones" role="group">
-      {items.map((t, i) => <button type="button" key={t} className="opcion" aria-pressed={sel === i} onClick={() => onPick(i)}><i>{LETRAS[i]}</i><span>{t}</span></button>)}
-    </div>
-  );
   const atras = paso > 0 && paso < N + 2 && <button type="button" className="link" onClick={() => setPaso(paso - 1)}>← Atrás</button>;
 
   let cuerpo;
   if (paso === -1) {
     cuerpo = (
       <div className="fade">
-        <p className="test-paso">Test de ubicación — 5 minutos</p>
+        <p className="test-paso">Examen diagnóstico — unos {MINUTOS} minutos</p>
         <h1 ref={titulo} tabIndex={-1} style={{ fontSize: "clamp(32px,6vw,48px)", margin: "14px 0 16px" }}>¿En qué nivel de inglés <em>estás realmente?</em></h1>
-        <p className="soft" style={{ fontSize: 17, maxWidth: "46ch" }}>Antes de elegir certificación, hagamos un diagnóstico rápido. {N} preguntas de gramática, vocabulario y lectura. Al final ves tu nivel y a qué certificaciones puedes apuntar.</p>
+        <p className="soft" style={{ fontSize: 17, maxWidth: "46ch" }}>Antes de elegir certificación, hagamos un diagnóstico rápido. {N} preguntas de gramática, vocabulario y dos lecturas, sin cronómetro. Contesta sin traductor para que el resultado te sirva. Al final ves tu nivel y a qué certificaciones puedes apuntar.</p>
         <button className="btn xl" style={{ marginTop: 18 }} onClick={() => setPaso(0)}>Comenzar test →</button>
       </div>
     );
   } else if (paso < N) {
-    const p = PREGUNTAS[paso];
+    const responder = (i) => {
+      const r = [...resp]; r[paso] = i; setResp(r);
+      if (paso === 0) registrar("inicio");
+      if (paso === N - 1) guardarExamen(calificar(r));
+      setTimeout(() => setPaso(paso + 1), 200);
+    };
     cuerpo = (
       <div className="fade" key={paso}>
-        <div className="examen">
-          <div className="membrete"><span>Test de ubicación · {ESCUELA.lema}</span><span>Formulario A</span></div>
-          <div className="seccion">{p.s}</div>
-          <p className="eyebrow">Pregunta {paso + 1}/{N}</p>
-          {p.lectura && <div className="lectura"><span className="eyebrow" style={{ display: "block" }}>Lee el siguiente texto</span>{LECTURA}</div>}
-          <h2 ref={titulo} tabIndex={-1}>{p.q}</h2>
-          <Opciones items={p.o} sel={resp[paso]} onPick={elegir((i) => { const r = [...resp]; r[paso] = i; setResp(r); if (paso === 0) registrar("inicio"); }, paso + 1)} />
-        </div>
+        <Pregunta paso={paso} elegida={resp[paso]} onElegir={responder} tituloRef={titulo} membrete={`Examen diagnóstico · ${ESCUELA.lema}`} />
         <div className="test-acciones">{atras}<span /></div>
       </div>
     );
@@ -141,7 +111,8 @@ export default function Diagnostico() {
           <circle cx="120" cy="120" r="7" fill="var(--tinta)" />
         </svg>
         <h1 ref={titulo} tabIndex={-1} className="resultado-nivel">{nivel.n}</h1>
-        <p className="resultado-puntos">{puntaje}/{N} correctas</p>
+        <p className="resultado-puntos">{puntaje}/{N} correctas · nivel aproximado {nivel.banda}</p>
+        <PorArea areas={resultado.areas} />
         <p className="soft" style={{ fontSize: 16.5 }}>{nivel.txt}</p>
         <div className="curso-sugerido">
           <p className="eyebrow" style={{ margin: 0 }}>Certificaciones para tu nivel</p>
@@ -150,7 +121,7 @@ export default function Diagnostico() {
               <li key={x.id}><Link to={`${rutaInscripcion(x)}&${extra}`} aria-label={`Inscribirme a ${x.nombre}`}>{x.nombre}</Link></li>
             ))}
           </ul>
-          <p>Toca una para inscribirte. El test es una orientación: tu profesor confirma tu nivel en la primera clase.</p>
+          <p>Toca una para inscribirte. El resultado es una orientación: tu docente confirma tu nivel en la primera clase, donde también escucha cómo hablas.</p>
         </div>
         <Link to={`/contratar?${extra}`} className="btn xl wa">Inscribirme →</Link>
         <p className="hero-nota" style={{ textAlign: "center" }}>En grupo {peso(tarifas.modulo)} al mes. Ves el detalle, el contrato y pagas en línea.</p>
@@ -158,7 +129,7 @@ export default function Diagnostico() {
         <p className="hero-nota" style={{ textAlign: "center" }}>¿Dudas? <a href={waLink(msg)} target="_blank" rel="noopener noreferrer" onClick={() => registrar("whatsapp", { nivel: nivel.c, puntaje, urgencia: u[0], temperatura: u[2] })}>Escríbenos por WhatsApp</a></p>
         <div className="test-acciones" style={{ justifyContent: "center" }}>
           <Link to="/certificaciones" className="btn ghost sm">Ver todas las certificaciones</Link>
-          <button className="btn ghost sm" onClick={() => { setResp(Array(N).fill(null)); setUrg(null); setSesion(nuevaSesion()); setPaso(0); }}>Repetir el test</button>
+          <button className="btn ghost sm" onClick={() => { guardarExamen(null); setResp(Array(N).fill(null)); setUrg(null); setSesion(nuevaSesion()); setPaso(0); }}>Repetir el test</button>
         </div>
       </div>
     );

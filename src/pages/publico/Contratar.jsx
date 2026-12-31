@@ -7,11 +7,12 @@ import { CORREO } from "../../aviso";
 import { contrato, contratoATexto, CONTRATO_VERSION, DURACION_CLASE_MIN, PAQUETES } from "../../contratos";
 import { fecha, dinero } from "../../ui";
 import { Cabecera, PieSitio } from "./Sitio";
+import { MINUTOS, TOTAL, Pregunta, PorArea, calificar, guardarExamen, leerExamen, lecturaNueva } from "../../test-nivel";
 
 const NIVEL_NOMBRE = { PRI: "Principiante", INT: "Intermedio", AVA: "Avanzado" };
 const MODALIDAD = { presencial: "Presencial", en_linea: "En línea", mixta: "Mixta" };
 
-// Diagnóstico profundo para clases 1 a 1
+// Necesidades específicas: solo para clases 1 a 1 (el examen diagnóstico es para todos)
 const OBJETIVOS = ["Trabajo o ascenso", "Entrevista de trabajo", "Examen o certificación", "Viaje o mudanza", "Estudios o posgrado", "Hablar con confianza", "Otro"];
 const PLAZOS = ["En menos de 1 mes", "De 1 a 3 meses", "De 3 a 6 meses", "Más de 6 meses", "Sin fecha fija"];
 const CONTEXTOS = ["Juntas", "Correos", "Llamadas", "Presentaciones", "Atención a clientes", "Viajes", "Clases o estudios", "Series, música o lectura"];
@@ -31,14 +32,18 @@ const correoOk = (e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.trim());
 export default function Contratar() {
   const { search } = useLocation();
   const params = useMemo(() => new URLSearchParams(search), [search]);
-  const nivel = params.get("nivel");
   const sesion = /^[A-HJ-NP-Z2-9]{5}$/.test(params.get("sesion") || "") ? params.get("sesion") : null;
   // ?curso=toefl-ibt viene de los botones "Inscribirme" del sitio: salta la elección de servicio y muestra primero sus grupos
   const cert = certPorId(params.get("curso"));
-  const preServicio = params.get("servicio") === "particular" ? "particular" : nivel || cert ? "grupal" : null;
+  const preServicio = params.get("servicio") === "particular" ? "particular" : params.get("nivel") || cert ? "grupal" : null;
+  // Examen diagnóstico: si ya lo hizo en esta pestaña no se repite
+  const [examen, setExamen] = useState(leerExamen);
+  const [exPaso, setExPaso] = useState(-1);
+  const [exResp, setExResp] = useState(() => Array(TOTAL).fill(null));
+  const nivel = examen?.nivel ?? null;
 
   const [servicio, setServicio] = useState(preServicio);
-  const [paso, setPaso] = useState(preServicio ? 1 : 0);
+  const [paso, setPaso] = useState(() => (preServicio ? (leerExamen() ? 2 : 1) : 0));
   const [grupos, setGrupos] = useState(null);
   const [tarifas, setTarifas] = useState(TARIFAS_POR_DEFECTO);
   const [stripe, setStripe] = useState(false);
@@ -68,7 +73,7 @@ export default function Contratar() {
     if (sesion) supabase.from("eventos").insert({ escuela: ESCUELA.codigo, sesion, paso: "contratar", origen: "web" }).then(() => {}, () => {});
   }, [sesion]);
   useEffect(() => { if (!metodo) setMetodo(stripe ? "tarjeta" : "transferencia"); }, [stripe, metodo]);
-  useEffect(() => { window.scrollTo(0, 0); titulo.current?.focus(); setMsg(""); }, [paso, reserva]);
+  useEffect(() => { window.scrollTo(0, 0); titulo.current?.focus({ preventScroll: lecturaNueva(exPaso) }); setMsg(""); }, [paso, exPaso, reserva]);
 
   const delNivel = (CERTS_POR_NIVEL[nivel] || []).map(certPorId);
   const buscadas = cert ? [cert] : delNivel;
@@ -79,7 +84,7 @@ export default function Contratar() {
   const precioUnitario = servicio === "grupal" ? Number(grupo?.precio ?? tarifas.modulo) : tarifas.clase_particular;
   const total = servicio === "grupal" ? precioUnitario : precioUnitario * clases;
 
-  const pasos = servicio === "particular" ? ["Servicio", "Diagnóstico", "Paquete", "Tus datos", "Contrato", "Pago"] : ["Servicio", "Tu grupo", "Tus datos", "Contrato", "Pago"];
+  const pasos = servicio === "particular" ? ["Servicio", "Examen", "Necesidades", "Paquete", "Tus datos", "Contrato", "Pago"] : ["Servicio", "Examen", "Tu grupo", "Tus datos", "Contrato", "Pago"];
   const nombrePaso = pasos[paso];
   const secciones = contrato({
     tipo: servicio, nombre: datos.nombre.trim(), email: datos.email.trim(), telefono: datos.telefono.replace(/\D/g, ""),
@@ -87,8 +92,9 @@ export default function Contratar() {
   });
 
   function validar() {
+    if (nombrePaso === "Examen" && !examen) return "Termina el examen diagnóstico para continuar.";
     if (nombrePaso === "Tu grupo" && !grupo) return "Elige tu grupo.";
-    if (nombrePaso === "Diagnóstico") {
+    if (nombrePaso === "Necesidades") {
       if (!diag.objetivo) return "Elige tu objetivo principal.";
       if (diag.meta.trim().length < 15) return "Cuéntanos con un poco más de detalle qué quieres lograr.";
       if (!diag.plazo) return "Elige en cuánto tiempo lo necesitas.";
@@ -114,7 +120,7 @@ export default function Contratar() {
     setBusy(true);
     const body = {
       accion: metodo === "tarjeta" ? "checkout" : "reservar", tipo: servicio, grupo_id: grupo?.id ?? null, clases: servicio === "particular" ? clases : null,
-      diagnostico: servicio === "particular" ? { ...diag, nivel_test: nivel ? NIVEL_NOMBRE[nivel] : null } : null,
+      diagnostico: servicio === "particular" ? { ...diag, examen } : { examen },
       nombre: datos.nombre.trim(), email: datos.email.trim(), telefono: datos.telefono.replace(/\D/g, ""), tutor: datos.menor ? datos.tutor.trim() : null,
       sesion, total, acepto_contrato: true, acepto_aviso: true, contrato_version: CONTRATO_VERSION, contrato_texto: contratoATexto(secciones),
     };
@@ -141,6 +147,16 @@ export default function Contratar() {
   );
   const d = (k) => (v) => setDiag({ ...diag, [k]: v });
   const aParticular = () => { setServicio("particular"); setMsg(""); window.scrollTo(0, 0); };
+  const elegirServicio = (s) => { setServicio(s); setPaso(examen ? 2 : 1); };
+  const responder = (i) => {
+    const r = [...exResp]; r[exPaso] = i; setExResp(r);
+    setTimeout(() => {
+      if (exPaso < TOTAL - 1) return setExPaso(exPaso + 1);
+      const res = calificar(r);
+      guardarExamen(res); setExamen(res); setExPaso(-1);
+    }, 200);
+  };
+  const repetirExamen = () => { guardarExamen(null); setExamen(null); setExResp(Array(TOTAL).fill(null)); setExPaso(0); };
 
   // ---------- Pantalla final cuando se reservó por transferencia ----------
   if (reserva) {
@@ -173,30 +189,69 @@ export default function Contratar() {
     <div className="sitio">
       <Cabecera />
       <main className="test" style={{ maxWidth: 820 }}>
-        <ol className="pasos-embudo" aria-label="Pasos de la contratación">
-          {pasos.map((p, i) => <li key={p} className={i === paso ? "actual" : i < paso ? "hecho" : ""} aria-current={i === paso ? "step" : undefined}>{p}</li>)}
-        </ol>
+        {/* durante el examen se ocultan los pasos para no distraer */}
+        {!(nombrePaso === "Examen" && !examen && exPaso >= 0) && (
+          <ol className="pasos-embudo" aria-label="Pasos de la contratación">
+            {pasos.map((p, i) => <li key={p} className={i === paso ? "actual" : i < paso ? "hecho" : ""} aria-current={i === paso ? "step" : undefined}>{p}</li>)}
+          </ol>
+        )}
 
         {nombrePaso === "Servicio" && (
           <section className="fade">
             <p className="test-paso">Contratación</p>
             <h1 ref={titulo} tabIndex={-1} className="embudo-h1">¿Cómo quieres aprender?</h1>
-            {nivel && <p className="soft">Tu test dio nivel <b>{NIVEL_NOMBRE[nivel]}</b>. Puedes apuntar a: {delNivel.map((x) => x.nombre).join(", ")}.</p>}
+            {nivel && <p className="soft">Tu examen dio nivel <b>{NIVEL_NOMBRE[nivel]}</b>. Puedes apuntar a: {delNivel.map((x) => x.nombre).join(", ")}.</p>}
             <div className="servicios">
-              <button type="button" className={"servicio" + (servicio === "grupal" ? " si" : "")} onClick={() => { setServicio("grupal"); setPaso(1); }}>
+              <button type="button" className={"servicio" + (servicio === "grupal" ? " si" : "")} onClick={() => elegirServicio("grupal")}>
                 <span className="eyebrow">Preparación en grupo</span>
                 <b>{dinero(tarifas.modulo)} <small>por mes</small></b>
                 <span>Clases en grupo enfocadas en tu certificación, materiales en PDF, tareas con retroalimentación, práctica de examen y avance visible en la plataforma.</span>
                 <span className="servicio-cta">Elegir grupo →</span>
               </button>
-              <button type="button" className={"servicio" + (servicio === "particular" ? " si" : "")} onClick={() => { setServicio("particular"); setPaso(1); }}>
+              <button type="button" className={"servicio" + (servicio === "particular" ? " si" : "")} onClick={() => elegirServicio("particular")}>
                 <span className="eyebrow">Clases 1 a 1</span>
                 <b>{dinero(tarifas.clase_particular)} <small>por clase de {DURACION_CLASE_MIN} min</small></b>
-                <span>Un profesor altamente capacitado solo para ti. Antes contestas un diagnóstico a fondo para diseñar tu estrategia pedagógica.</span>
+                <span>Un profesor altamente capacitado solo para ti. Además del examen, nos cuentas a fondo qué necesitas para diseñar tu estrategia pedagógica.</span>
                 <span className="servicio-cta">Elegir clases 1 a 1 →</span>
               </button>
             </div>
-            {!nivel && <p className="hero-nota">¿No sabes tu nivel? <Link to="/diagnostico">Haz primero el test gratis</Link>.</p>}
+            {!examen && <p className="hero-nota">En los dos casos empiezas con un examen diagnóstico de unos {MINUTOS} minutos.</p>}
+          </section>
+        )}
+
+        {nombrePaso === "Examen" && (
+          <section className="fade">
+            {examen ? (
+              <>
+                <p className="test-paso">Examen diagnóstico terminado</p>
+                <h1 ref={titulo} tabIndex={-1} className="embudo-h1">Tu nivel: {NIVEL_NOMBRE[examen.nivel]}</h1>
+                <p className="soft">{examen.puntaje}/{examen.total} correctas · nivel aproximado {examen.banda}. Tu docente lo confirma en la primera clase.</p>
+                <PorArea areas={examen.areas} />
+                <button type="button" className="link" onClick={repetirExamen}>Repetir el examen</button>
+              </>
+            ) : exPaso < 0 ? (
+              <>
+                <p className="test-paso">Examen diagnóstico — unos {MINUTOS} minutos</p>
+                <h1 ref={titulo} tabIndex={-1} className="embudo-h1">Antes, ubiquemos tu nivel</h1>
+                <p className="soft">{TOTAL} preguntas de gramática, vocabulario y dos lecturas, sin cronómetro. Contesta sin traductor: sirve para ubicarte y preparar tus clases, no para aprobarte o reprobarte.</p>
+                {servicio === "grupal" && sinGrupo && (
+                  <div className="curso-sugerido"><h3>{cert ? `Todavía no hay un grupo abierto de ${cert.nombre}` : "Por ahora no hay grupos con inscripción abierta"}</h3>
+                    <p>Puedes prepararte desde ya en clases 1 a 1, o escribirnos para avisarte cuando abra un grupo.</p>
+                    <div className="hero-acciones" style={{ marginTop: 14 }}>
+                      <button type="button" className="btn ghost" onClick={aParticular}>Prepararme 1 a 1</button>
+                      <a className="btn ghost" href={waLink(cert ? `Hola, quiero que me avisen cuando abran un grupo de preparación para ${cert.nombre}.` : "Hola, quiero que me avisen cuando abran un grupo nuevo.")} target="_blank" rel="noopener noreferrer">Avisarme</a>
+                    </div></div>
+                )}
+                <div><button type="button" className="link" onClick={atras}>← Cambiar de servicio</button></div>
+                <button type="button" className="btn xl" style={{ marginTop: 10 }} onClick={() => setExPaso(exResp.every((x) => x === null) ? 0 : exResp.findIndex((x) => x === null))}>Comenzar examen →</button>
+              </>
+            ) : (
+              <div key={exPaso}>
+                <div className="test-barra" aria-hidden="true"><i style={{ width: `${Math.round((exPaso / TOTAL) * 100)}%` }} /></div>
+                <Pregunta paso={exPaso} elegida={exResp[exPaso]} onElegir={responder} tituloRef={titulo} membrete="Examen diagnóstico" />
+                <div className="test-acciones"><button type="button" className="link" onClick={() => setExPaso(exPaso - 1)}>← Atrás</button></div>
+              </div>
+            )}
           </section>
         )}
 
@@ -225,7 +280,7 @@ export default function Contratar() {
                 <label key={g.id} className={"grupo-op" + (grupoId === g.id ? " si" : "") + (g.lugares === 0 ? " lleno" : "")}>
                   <input type="radio" name="grupo" checked={grupoId === g.id} disabled={g.lugares === 0} onChange={() => setGrupoId(g.id)} />
                   <span className="grupo-op-texto">
-                    {recomendado(g) && <span className="eyebrow" style={{ margin: 0 }}>{cert ? "La certificación que elegiste" : "Recomendado por tu test"}</span>}
+                    {recomendado(g) && <span className="eyebrow" style={{ margin: 0 }}>{cert ? "La certificación que elegiste" : "Recomendado por tu examen"}</span>}
                     <b>{g.curso} · {g.nombre}</b>
                     <small>{[g.horario, MODALIDAD[g.modalidad], g.inicio ? `Inicia ${fecha(g.inicio)}` : "Inicio por confirmar", g.lugares != null ? (g.lugares === 0 ? "Sin lugares" : g.lugares === 1 ? "Último lugar" : `${g.lugares} lugares`) : ""].filter(Boolean).join(" · ")}</small>
                   </span>
@@ -236,11 +291,11 @@ export default function Contratar() {
           </section>
         )}
 
-        {nombrePaso === "Diagnóstico" && (
+        {nombrePaso === "Necesidades" && (
           <section className="fade diagnostico">
-            <p className="test-paso">Clases 1 a 1 · Diagnóstico de necesidades</p>
+            <p className="test-paso">Clases 1 a 1 · Tus necesidades</p>
             <h1 ref={titulo} tabIndex={-1} className="embudo-h1">Cuéntanos a fondo qué necesitas</h1>
-            <p className="soft">Con tus respuestas, tu profesor diseña una estrategia pedagógica solo para ti. Toma unos 5 minutos.{nivel && <> Tu test de nivel dio <b>{NIVEL_NOMBRE[nivel]}</b>.</>}</p>
+            <p className="soft">Con tus respuestas, tu profesor diseña una estrategia pedagógica solo para ti. Toma unos 5 minutos.{nivel && <> Tu examen dio nivel <b>{NIVEL_NOMBRE[nivel]}</b>.</>}</p>
             <div className="pregunta"><h3>1. ¿Cuál es tu objetivo principal?</h3><Radio items={OBJETIVOS} valor={diag.objetivo} onChange={d("objetivo")} />
               <label>Descríbelo con tus palabras: ¿qué quieres poder hacer en inglés?<textarea rows={3} value={diag.meta} onChange={(e) => d("meta")(e.target.value)} maxLength={800} placeholder="Ej. Presentar resultados trimestrales a mi jefe en Estados Unidos sin leer mis notas" /></label>
               <label>¿Vas por alguna certificación?<select value={diag.certificacion} onChange={(e) => d("certificacion")(e.target.value)}>
@@ -336,7 +391,7 @@ export default function Contratar() {
         )}
 
         {msg && <p className="error" role="alert">{msg}</p>}
-        {paso > 0 && (
+        {paso > 0 && !(nombrePaso === "Examen" && !examen) && (
           <div className="resumen-pago">
             <button type="button" className="btn ghost" onClick={atras} disabled={busy}>← Atrás</button>
             <div style={{ textAlign: "right" }}><small>Total</small><b>{servicio === "grupal" && !grupo ? "—" : dinero(total)}</b></div>
